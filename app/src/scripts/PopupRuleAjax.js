@@ -28,6 +28,15 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             values = {};
         }
 
+        // Only the values this rule needs: nobody can pretend other fields have other values
+        var sent = values;
+        values = {};
+        new PopupRuleGenerator().sendFields(rule).forEach(function (name) {
+            if (Object.prototype.hasOwnProperty.call(sent, name) && sent[name] !== null) {
+                values[name] = String(sent[name]);
+            }
+        });
+
         var isCatalog = rule.getValue('applies_to') === 'catalog_item';
         var current = null;
         if (!isCatalog) {
@@ -39,13 +48,25 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             current = new GlideRecordSecure(table);
             var recordId = this.getParameter('sysparm_record');
             if (!(recordId && recordId !== '-1' && current.get(recordId))) {
+                // The form of an unsaved record can have a sys_id already. A record that does exist is one
+                // this user may not read: no answer about it.
+                if (recordId && recordId !== '-1' && new GlideRecord(table).get(recordId)) {
+                    return no;
+                }
                 // newRecord() and not initialize(): it fills in the default values, so a
                 // condition such as "Active is true" also holds on a record not saved yet
                 current = new GlideRecordSecure(table);
                 current.newRecord();
             }
             for (var f in values) {
-                if (Object.prototype.hasOwnProperty.call(values, f) && current.isValidField(f)) {
+                if (!current.isValidField(f)) {
+                    continue;
+                }
+                // Forms hold dates in the user's format and time zone; setValue() would read them as UTC
+                var kind = String(current.getElement(f).getED().getInternalType());
+                if (kind === 'glide_date_time' || kind === 'glide_date' || kind === 'due_date') {
+                    current.getElement(f).setDisplayValue(values[f]); // (GlideRecord's own is not allowed in scoped apps)
+                } else {
                     current.setValue(f, values[f]);
                 }
             }

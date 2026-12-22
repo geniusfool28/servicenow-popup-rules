@@ -5,7 +5,8 @@
   var INSTALL_DEMO_ITEMS = true;    // gallery widget + test page /sp?id=sp_popup_test + catalog item "SPPopup Test Item"
   var INSTALL_DEMO_SCRIPTS = false; // hand-written example client scripts (they pop up on incident and on the test item)
 
-  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/main/';
+  // A fixed release, not "main": you install exactly the version you reviewed
+  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/v1.0.2/';
   var log = [];
 
   function get(path) {

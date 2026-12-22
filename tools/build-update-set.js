@@ -61,6 +61,10 @@ const appRecords = [];
 const built = appRecords.find((r) => r.table === 'sys_app').payload.match(/<version>([^<]+)</)[1];
 if (built !== pkg.version) { throw new Error(`app/dist is version ${built}, package.json is ${pkg.version}: build the app first`); }
 
+if (!read('install/install_from_github.js').includes(`/servicenow-popup-rules/v${pkg.version}/`)) {
+  throw new Error(`install/install_from_github.js does not point to v${pkg.version}`);
+}
+
 /* ---- the file ---- */
 const APPS = {
   global: { id: 'global', name: 'Global', scope: 'global', version: '' },

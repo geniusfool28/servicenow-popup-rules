@@ -11,6 +11,8 @@
 (function () {
   var att = new GlideRecord('sys_attachment');
   att.addQuery('file_name', 'install_background_script.js');
+  // Only a file you attached yourself: this script runs its content as admin
+  att.addQuery('sys_created_by', gs.getUserName());
   att.orderByDesc('sys_created_on');
   att.setLimit(1);
   att.query();

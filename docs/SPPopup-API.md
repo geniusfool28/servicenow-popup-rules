@@ -81,7 +81,7 @@ Every method returns a promise that **always resolves** (it never rejects), so y
 | `title` | depends on type | Supports `{placeholders}` |
 | `message` | | Text; `\n` becomes a new line; supports `{placeholders}` |
 | `data` | | `{ name: 'Ana' }` fills `{name}` in title and message |
-| `html` | `false` | `true` = message is HTML (spModal sanitizes it: use classes, not inline `style=`) |
+| `html` | `false` | `true` = message is HTML (spModal sanitizes it: use classes, not inline `style=`). `{placeholder}` values from `data` are still shown as text |
 | `icon` | per type | Any Font Awesome class, e.g. `'fa-rocket'`, or `false` for none |
 | `buttons` | `[OK]` | See button definition below |
 | `actions` | | `{ buttonValue: function (result) {} }`: actions mapped by button value |

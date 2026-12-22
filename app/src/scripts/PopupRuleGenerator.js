@@ -127,10 +127,7 @@ PopupRuleGenerator.prototype = {
         var defaultServer = this._trim(this._columnDefault('server_script'));
         var hasServerScript = !!serverScript && serverScript !== defaultServer;
 
-        var sendFields = this.conditionFields(condition);
-        if (field && sendFields.indexOf(field) === -1) {
-            sendFields.push(field);
-        }
+        var sendFields = this.sendFields(rule);
 
         return {
             id: rule.getUniqueValue(),
@@ -201,6 +198,23 @@ PopupRuleGenerator.prototype = {
             (type === 'onSubmit' ? '    return P.runRule(rule, ' : '    P.runRule(rule, ') + ctx + ');',
             '}',
         ].join('\n');
+    },
+
+    /** Fields whose form values the browser sends for a rule. PopupRuleAjax accepts no others. */
+    sendFields: function (rule) {
+        var isCatalog = rule.getValue('applies_to') === 'catalog_item';
+        var field = '';
+        if (isCatalog) {
+            var v = rule.variable.getRefRecord();
+            field = v && v.isValidRecord() ? v.getValue('name') : '';
+        } else {
+            field = rule.getValue('field') || '';
+        }
+        var list = this.conditionFields(isCatalog ? '' : rule.getValue('condition') || '');
+        if (field && list.indexOf(field) === -1) {
+            list.push(field);
+        }
+        return list;
     },
 
     /** Field names used in an encoded query, e.g. "priority=1^caller_id.vip=true" -> ["priority", "caller_id"]. */
@@ -338,6 +352,7 @@ PopupRuleGenerator.prototype = {
             cat_variable: type === 'onChange' ? 'IO:' + rule.getValue('variable') : '',
             ui_type: rule.getValue('ui_type') || '10',
             active: rule.getValue('active') === '1' ? 'true' : 'false',
+            order: rule.getValue('order') || '100',
             applies_catalog: 'true',
             applies_req_item: 'false',
             applies_sc_task: 'false',
@@ -375,16 +390,16 @@ PopupRuleGenerator.prototype = {
         return '(function () {\n' + code + '\n;return typeof ' + name + ' === "function" ? ' + name + ' : null;\n})()';
     },
 
-    // JSON that is safe inside a <script> tag
+    // JSON that is safe inside a <script> tag: no "<" at all, so neither </script> nor <!-- can appear
     _json: function (obj) {
         return JSON.stringify(obj)
-            .replace(/<\//g, '<\\/')
+            .replace(/</g, '\\u003c')
             .replace(/\u2028/g, '\\u2028')
             .replace(/\u2029/g, '\\u2029');
     },
 
     _comment: function (text) {
-        return String(text || '').replace(/\*\//g, '* /');
+        return String(text || '').replace(/\*\//g, '* /').replace(/[<>]/g, '');
     },
 
     _indent: function (text) {

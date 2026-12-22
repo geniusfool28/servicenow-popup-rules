@@ -6,7 +6,8 @@
  * catalog_script_client, so the app hands the work to this small global helper.
  *
  * It only writes client scripts named "SPPopup Rule: ..." whose script starts with the app's generated header.
- * Accessible from: All application scopes. Not client callable.
+ * Accessible from: All application scopes. Not client callable. Only works for users who may edit Popup Rules
+ * (admin or x_2363005_spp.admin), so other apps can't use it to get around the platform's restriction.
  */
 var SPPopupRuleWriter = Class.create();
 SPPopupRuleWriter.prototype = {
@@ -17,15 +18,19 @@ SPPopupRuleWriter.prototype = {
         this.FIELDS = {
             sys_script_client: ['name', 'table', 'type', 'field', 'ui_type', 'global', 'view', 'active',
                 'isolate_script', 'applies_extended', 'order', 'description', 'script'],
-            catalog_script_client: ['name', 'applies_to', 'cat_item', 'type', 'cat_variable', 'ui_type', 'active',
+            catalog_script_client: ['name', 'applies_to', 'cat_item', 'type', 'cat_variable', 'ui_type', 'active', 'order',
                 'applies_catalog', 'applies_req_item', 'applies_sc_task', 'isolate_script', 'description', 'script']
         };
     },
 
     // gs.getCallerScopeName() is not reliable here (it reports rhino.global), so the guards are:
-    // server side only, two tables, our name prefix and our generated header.
+    // server side only, the user's role, two tables, our name prefix and our generated header.
+    _mayEdit: function () {
+        return gs.hasRole('x_2363005_spp.admin'); // also true for admin
+    },
+
     _allowed: function (table) {
-        return !!this.TABLES[table];
+        return this._mayEdit() && !!this.TABLES[table];
     },
 
     /** Create or update a generated script. Returns its sys_id, or '' when refused. */
@@ -72,6 +77,9 @@ SPPopupRuleWriter.prototype = {
      */
     linkPortals: function () {
         var added = [];
+        if (!this._mayEdit()) {
+            return added;
+        }
         var inc = new GlideRecord('sp_js_include');
         inc.addQuery('sys_ui_script.name', 'SPPopup');
         inc.setLimit(1);

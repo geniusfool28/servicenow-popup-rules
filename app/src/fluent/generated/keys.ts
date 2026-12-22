@@ -97,6 +97,18 @@ declare global {
                         table: 'sys_script_include'
                         id: 'b23ae56365e9475d8170b069cb88e386'
                     }
+                    'priv-element': {
+                        table: 'sys_scope_privilege'
+                        id: 'd5eef1c922e84acf9c81d428ee057d58'
+                    }
+                    'priv-eval-put': {
+                        table: 'sys_scope_privilege'
+                        id: '78b06a3d161a4197827f9b43dd5e8a68'
+                    }
+                    'priv-eval-run': {
+                        table: 'sys_scope_privilege'
+                        id: 'b703d2cc998640658004cc86135440ff'
+                    }
                     'priv-gr-deleterecord': {
                         table: 'sys_scope_privilege'
                         id: 'd5b17651454a4bda8f05ebed06f30d79'

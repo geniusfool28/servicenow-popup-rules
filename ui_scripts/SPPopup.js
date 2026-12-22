@@ -113,11 +113,18 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  function escapeAll(data) {
+    var out = {};
+    for (var k in data) { if (Object.prototype.hasOwnProperty.call(data, k)) { out[k] = escapeHtml(data[k]); } }
+    return out;
+  }
+
   // Replace {placeholders} with values from opts.data
   function fillTemplate(text, data) {
     if (!data) { return String(text); }
     return String(text).replace(/\{(\w+)\}/g, function (match, key) {
-      return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : match;
+      if (!Object.prototype.hasOwnProperty.call(data, key)) { return match; }
+      return data[key] === null || data[key] === undefined ? '' : data[key];
     });
   }
 
@@ -263,8 +270,9 @@
 
   function buildMessage(type, message, opts, ui, title) {
     var t = TYPES[type] || TYPES.info;
-    var text = fillTemplate(message, opts.data);
-    // html:true lets you pass your own HTML. Otherwise text is escaped and \n becomes <br/>.
+    // html:true lets you pass your own HTML. The {placeholder} values are still escaped, because they
+    // often hold text typed by users. Without html:true everything is escaped and \n becomes <br/>.
+    var text = fillTemplate(message, opts.html ? escapeAll(opts.data) : opts.data);
     // Note: spModal sanitizes HTML, so use classes (not inline style="...") for styling.
     var body = opts.html ? text : escapeHtml(text).replace(/\n/g, '<br/>');
     var icon;
@@ -718,6 +726,8 @@
 
       // Keyboard: Esc only closes with allowDismiss; Tab stays inside the dialog; Enter in the input = primary
       function onKey(e) {
+        var all = document.querySelectorAll('.sppo-backdrop');
+        if (all.length && all[all.length - 1] !== backdrop) { return; } // another pop-up is on top of this one
         if (e.key === 'Escape' || e.keyCode === 27) {
           e.stopImmediatePropagation();
           e.preventDefault();
@@ -782,7 +792,7 @@
    *   type        'info'|'success'|'warning'|'error'|'question'|'note'|'reminder'   (default 'info')
    *   title       header text (default depends on type)
    *   message     body text; supports {placeholders} filled from opts.data
-   *   data        values for {placeholders}
+   *   data        values for {placeholders}; always shown as text, never as HTML
    *   html        true = message is HTML (sanitized by spModal in Service Portal)
    *   icon        Font Awesome class to override the icon (portal), or false for none
    *   classicIcon ServiceNow icon class to override the icon in the classic UI (e.g. 'icon-star')
@@ -897,8 +907,10 @@
   //   fieldActions [{ field, mandatory, readOnly, visible ('true'|'false'|'ignore'), clear, value }],
   //   buttons [{ label, style, action, field, value, url, newTab, script(g_form, SPPopup, result, ctx) }],
   //   condition(g_form, ctx) -> boolean, beforeShow(g_form, popup, ctx) -> false to skip
-  var RULE_STATE = { shown: {}, confirmed: {}, suppress: {} };
-  var CONFIRM_MS = 15000; // a confirmed onSubmit rule lets the next submits through for this long
+  var RULE_STATE = { shown: {}, confirmed: {}, reverted: {}, latest: {}, pending: {} }; // all per rule and form
+  var CONFIRM_MS = 15000; // a confirmed onSubmit rule lets the next submits of that form through for this long
+  var REVERT_MS = 3000;   // how long to wait for the onChange that a revert causes
+  var PENDING_MS = 10000; // ignore further submits for this long while the server is deciding
 
   function safe(fn, label) {
     try { return fn(); } catch (e) { console.error('SPPopup rule: ' + label + ' failed:', e); return undefined; }
@@ -909,6 +921,8 @@
       return (g_form.getTableName ? g_form.getTableName() : '') + ':' + (g_form.getUniqueValue ? g_form.getUniqueValue() : '');
     }, 'formKey') || '';
   }
+
+  function stateKey(rule, g_form) { return rule.id + '|' + formKey(g_form); }
 
   function getValue(g_form, field) {
     var v = safe(function () { return g_form.getValue(field); }, 'getValue(' + field + ')');
@@ -973,9 +987,20 @@
     ga.addParam('sysparm_table', safe(function () { return g_form.getTableName(); }, 'getTableName') || '');
     ga.addParam('sysparm_record', safe(function () { return g_form.getUniqueValue(); }, 'getUniqueValue') || '');
     ga.addParam('sysparm_values', JSON.stringify(values));
+    var answered = false;
+    function reply(r) { if (!answered) { answered = true; cb(r); } }
+    // Without this a failed request would hold an onSubmit form forever
+    if (typeof ga.setErrorCallback === 'function') {
+      safe(function () {
+        ga.setErrorCallback(function () {
+          console.warn('SPPopup rule "' + rule.name + '": the server check failed, so the rule is skipped.');
+          reply({ match: false });
+        });
+      }, 'setErrorCallback');
+    }
     ga.getXMLAnswer(function (answer) {
       var out = safe(function () { return JSON.parse(answer || '{}'); }, 'parse server answer') || {};
-      cb({ match: !!out.match, popup: out.popup || null });
+      reply({ match: !!out.match, popup: out.popup || null });
     });
   }
 
@@ -1009,10 +1034,20 @@
     if (ctx.actionName && detectUI() !== 'sp') { g_form.submit(ctx.actionName); } else { g_form.submit(); }
   }
 
-  function confirmRule(rule) { RULE_STATE.confirmed[rule.id] = Date.now(); }
-  function isConfirmed(rule) {
-    var t = RULE_STATE.confirmed[rule.id];
+  function confirmRule(rule, g_form) { RULE_STATE.confirmed[stateKey(rule, g_form)] = Date.now(); }
+  function isConfirmed(rule, g_form) {
+    var t = RULE_STATE.confirmed[stateKey(rule, g_form)];
     return !!t && Date.now() - t < CONFIRM_MS;
+  }
+
+  function openUrl(b) {
+    var url = String(b.url || '');
+    // Links only: javascript: and data: URLs would run code (that is what "Run a script" is for)
+    if (!url || /^(javascript|data|vbscript):/i.test(url.replace(/[\u0000-\u0020]/g, ''))) { return; }
+    safe(function () {
+      // noopener: the opened site must not be able to redirect the ServiceNow tab
+      if (b.newTab) { window.open(url, '_blank', 'noopener'); } else { window.open(url, '_self'); }
+    }, 'open_url');
   }
 
   function doButton(rule, ctx, b, result) {
@@ -1023,8 +1058,10 @@
       case 'clear_value':   safe(function () { g_form.clearValue(f); }, 'clear_value'); break;
       case 'revert_value':
         if (ctx.event === 'onChange' && rule.field) {
-          RULE_STATE.suppress[rule.id] = true; // the revert fires onChange again: don't pop up for it
-          safe(function () { g_form.setValue(rule.field, ctx.oldValue === undefined || ctx.oldValue === null ? '' : ctx.oldValue); }, 'revert_value');
+          var old = ctx.oldValue === undefined || ctx.oldValue === null ? '' : ctx.oldValue;
+          // The revert fires onChange again: don't pop up for it
+          RULE_STATE.reverted[stateKey(rule, g_form)] = { value: String(old), at: Date.now() };
+          safe(function () { g_form.setValue(rule.field, old); }, 'revert_value');
         }
         break;
       case 'set_mandatory':     safe(function () { g_form.setMandatory(f, true); }, 'set_mandatory'); break;
@@ -1037,11 +1074,11 @@
       case 'error_message':     safe(function () { g_form.addErrorMessage(b.value || ''); }, 'error_message'); break;
       case 'field_message':     safe(function () { g_form.showFieldMsg(f, b.value || '', 'info'); }, 'field_message'); break;
       case 'submit':
-        confirmRule(rule);
+        confirmRule(rule, g_form);
         if (ctx.event === 'onSubmit') { resubmit(ctx); } else { safe(function () { resubmit(ctx); }, 'submit'); }
         break;
       case 'open_url':
-        if (b.url) { safe(function () { window.open(b.url, b.newTab ? '_blank' : '_self'); }, 'open_url'); }
+        openUrl(b);
         break;
       case 'run_script':
         if (typeof b.script === 'function') { safe(function () { b.script(g_form, SPPopup, result, ctx); }, 'button script "' + b.label + '"'); }
@@ -1074,21 +1111,24 @@
       if (go === false) { return false; }
     }
     // ${field_name} = display text of any field on the form; {value} {label} {field} {oldValue} + data
-    var esc = {};
-    Object.keys(popup.data).forEach(function (k) { esc[k] = escapeHtml(popup.data[k]); });
-    function fields(text, escape) {
+    // ${field} becomes one more {placeholder}, so all values are filled in (and escaped) in a single pass
+    // and text typed by a user is never read as a placeholder itself.
+    var data = extend({}, popup.data);
+    var n = 0;
+    function fields(text) {
       return String(text || '').replace(/\$\{([\w.]+)\}/g, function (m, f) {
-        var t = displayText(g_form, f);
-        return escape ? escapeHtml(t) : t;
+        var key = '__field' + (n++);
+        data[key] = displayText(g_form, f);
+        return '{' + key + '}';
       });
     }
     markShown(rule, g_form);
     open({
       type: popup.type,
-      title: fillTemplate(fields(popup.title, false), popup.data), // the title is plain text
-      message: fields(popup.message, true),
+      title: fields(popup.title),
+      message: fields(popup.message),
       html: true,
-      data: esc,
+      data: data,
       size: popup.size,
       allowDismiss: popup.allowDismiss,
       buttons: popup.buttons.map(function (b, i) {
@@ -1105,7 +1145,13 @@
   }
 
   // Evaluate the rule. Calls done(matched, serverPopup).
-  function evaluateRule(rule, ctx, done) {
+  function evaluateRule(rule, ctx, finished) {
+    // The field can change again before the server answers: only the latest check counts
+    var key = stateKey(rule, ctx.g_form);
+    var turn = RULE_STATE.latest[key] = (RULE_STATE.latest[key] || 0) + 1;
+    function done(matched, serverPopup) {
+      if (RULE_STATE.latest[key] === turn) { finished(matched, serverPopup); }
+    }
     if (!valuesMatch(rule, ctx)) { done(false); return; }
     if (typeof rule.condition === 'function') {
       var ok = safe(function () { return rule.condition(ctx.g_form, ctx); }, 'condition script');
@@ -1125,13 +1171,21 @@
     // The classic UI renames onSubmit / onLoad in client scripts to onSubmit<sys_id>, also inside strings
     ctx.event = String(ctx.event || rule.event || '').replace(/^(onLoad|onChange|onSubmit).*$/, '$1');
 
+    var key = stateKey(rule, g_form);
+    var isRevert = false;
     if (ctx.event === 'onChange') {
-      if (RULE_STATE.suppress[rule.id]) { RULE_STATE.suppress[rule.id] = false; return true; }
       if (ctx.isTemplate) { return true; }
+      var rev = RULE_STATE.reverted[key];
+      if (rev) {
+        delete RULE_STATE.reverted[key];
+        isRevert = Date.now() - rev.at < REVERT_MS &&
+          String(ctx.newValue === undefined || ctx.newValue === null ? '' : ctx.newValue) === rev.value;
+      }
     }
 
     if (ctx.event === 'onSubmit') {
-      if (isConfirmed(rule)) { return true; }
+      if (isConfirmed(rule, g_form)) { return true; }
+      if (RULE_STATE.pending[key] && Date.now() - RULE_STATE.pending[key] < PENDING_MS) { return false; } // second click
       ctx.actionName = safe(function () { return typeof g_form.getActionName === 'function' ? g_form.getActionName() : null; }, 'getActionName') || null;
       if (alreadyShown(rule, g_form)) { return true; }
       if (!valuesMatch(rule, ctx)) { return true; }
@@ -1141,12 +1195,14 @@
         return showRulePopup(rule, ctx, null) ? false : true;
       }
       // The server has to decide: hold the submit, then show the pop-up or submit again
+      RULE_STATE.pending[key] = Date.now();
       serverCheck(rule, ctx, function (r) {
+        delete RULE_STATE.pending[key];
         if (r.match) {
           applyFieldActions(rule, g_form, true);
           if (showRulePopup(rule, ctx, r.popup)) { return; }
         }
-        confirmRule(rule);
+        confirmRule(rule, g_form);
         resubmit(ctx);
       });
       return false;
@@ -1155,7 +1211,8 @@
     evaluateRule(rule, ctx, function (matched, serverPopup) {
       applyFieldActions(rule, g_form, matched);
       // While the form loads (onChange isLoading) only the field actions run, like a UI policy
-      if (!matched || ctx.isLoading || alreadyShown(rule, g_form)) { return; }
+      // After a revert too: they must follow the old value, but the pop-up was just answered
+      if (!matched || ctx.isLoading || isRevert || alreadyShown(rule, g_form)) { return; }
       showRulePopup(rule, ctx, serverPopup);
     });
     return true;
@@ -1354,10 +1411,10 @@
     confirmSubmit: function (g_form, message, opts) {
       opts = opts || {};
       var key = '__sppSubmitOk_' + (opts.key || 'default');
-      if (window[key]) {
-        window[key] = false;
-        return true;
-      }
+      // The confirmation counts once, for this form only, and not for a submit that comes much later
+      var ok = window[key];
+      window[key] = null;
+      if (ok && ok.form === formKey(g_form) && Date.now() - ok.at < CONFIRM_MS) { return true; }
       // Classic UI: remember which button was used (Save, Update, Submit, a UI action...)
       var action = null;
       try { action = typeof g_form.getActionName === 'function' ? g_form.getActionName() : null; } catch (e) { action = null; }
@@ -1365,7 +1422,7 @@
       var p = typeof opts.popup === 'function' ? opts.popup() : SPPopup.confirm(message, opts);
       p.then(function (r) {
         if (r.confirmed) {
-          window[key] = true;
+          window[key] = { form: formKey(g_form), at: Date.now() };
           // Classic UI and workspaces: re-submit with the same action (Save, Update, Submit, UI action...)
           if (action && detectUI() !== 'sp') { g_form.submit(action); } else { g_form.submit(); }
         }

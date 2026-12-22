@@ -74,7 +74,12 @@ const COPY_FROM_RULE = `(function executeRule(current, previous) {
 })(current, previous);`
 
 const RESYNC_RULE = `(function executeRule(current, previous) {
-    new PopupRuleGenerator().resync(current.getValue('rule'));
+    var gen = new PopupRuleGenerator();
+    gen.resync(current.getValue('rule'));
+    // Moved to another rule: the old rule's script still has it
+    if (current.operation() === 'update' && previous.getValue('rule') !== current.getValue('rule')) {
+        gen.resync(previous.getValue('rule'));
+    }
 })(current, previous);`
 
 BusinessRule({

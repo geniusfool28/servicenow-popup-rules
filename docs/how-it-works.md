@@ -79,7 +79,7 @@ flowchart TD
 
 1. It reads the record with **GlideRecordSecure**, so a user only gets answers about records they can read, and puts the form values on it.
 2. It checks the condition-builder query with `GlideFilter.checkRecord`.
-3. If the rule is *Advanced* and has a server script, it runs it with `GlideScopedEvaluator` and these variables: `current` (the record), `values` (the form values) and `popup` (set `title`, `message`, `type` or `data` to change the pop-up). Returning `false` skips the pop-up.
+3. If the rule is *Advanced* and has a server script, it runs it with `GlideScopedEvaluator` and these variables: `current` (the record), `values` (the form values) and `popup` (set `title`, `message`, `type` or `data` to change the pop-up). Returning `false` skips the pop-up. Put text that users typed in `popup.data` and show it with a `{placeholder}`: those values are escaped, while `popup.message` is used as HTML.
 
 ## 4. Drawing the pop-up
 
@@ -89,4 +89,6 @@ flowchart TD
 
 - Only `admin` and `x_2363005_spp.admin` can read or change rules.
 - `PopupRuleAjax` is callable by signed-in users only, checks that the table matches the rule, and reads records with the user's own access.
-- `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header, and never updates a script that isn't its own. Its only other job is adding the `SPPopup` JS include to portal themes. Any server script on the instance can call it, so treat it like other global Script Includes.
+- `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header, and never updates a script that isn't its own. Its only other job is adding the `SPPopup` JS include to portal themes. It works only for users with the `x_2363005_spp.admin` role (or admin).
+- **`x_2363005_spp.admin` is a powerful role.** Its users write scripts that run in other people's browsers and on the server. Give it only to people you would trust with client scripts and business rules.
+- `PopupRuleAjax` answers only for records the user can read, and accepts form values only for the rule's own field and the fields in its conditions.

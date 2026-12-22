@@ -121,3 +121,30 @@ CrossScopePrivilege({
     targetScope: 'global',
     targetType: 'sys_db_object',
 })
+
+CrossScopePrivilege({
+    $id: Now.ID['priv-element'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'ScopedGlideElement',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['priv-eval-put'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'ScriptableGlideEvaluator.putVariable',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['priv-eval-run'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'ScriptableGlideEvaluator.evaluateScript',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
