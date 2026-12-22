@@ -39,8 +39,10 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             current = new GlideRecordSecure(table);
             var recordId = this.getParameter('sysparm_record');
             if (!(recordId && recordId !== '-1' && current.get(recordId))) {
+                // newRecord() and not initialize(): it fills in the default values, so a
+                // condition such as "Active is true" also holds on a record not saved yet
                 current = new GlideRecordSecure(table);
-                current.initialize();
+                current.newRecord();
             }
             for (var f in values) {
                 if (Object.prototype.hasOwnProperty.call(values, f) && current.isValidField(f)) {

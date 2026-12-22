@@ -1,6 +1,6 @@
 # Sample Popup Rules
 
-These are the rules in the README screenshots. Create them all at once with [`create_sample_rules.js`](create_sample_rules.js) (Scripts - Background, scope **SPPopup Rules**), or fill in the form yourself with the values below.
+These are the rules in the README screenshots. Create them all at once with [`create_sample_rules.js`](create_sample_rules.js) (Scripts - Background, scope **x_2363005_spp**), or fill in the form yourself with the values below.
 
 ## 1. Major incident warning (classic UI and workspaces)
 

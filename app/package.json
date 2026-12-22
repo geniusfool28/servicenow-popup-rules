@@ -1,6 +1,6 @@
 {
     "name": "sppopup-rules",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Configure SPPopup pop-ups from a form, like a UI policy",
     "license": "MIT",
     "imports": {

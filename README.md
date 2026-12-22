@@ -59,16 +59,16 @@ Saving a rule writes a real client script (or catalog client script) named `SPPo
 
 You need the admin role. No Node.js, no scripts to paste.
 
-1. Download **`popup-rules-1.0.0.xml`** from the [latest release](https://github.com/geniusfool28/servicenow-popup-rules/releases/latest).
+1. Download **`popup-rules-1.0.1.xml`** from the [latest release](https://github.com/geniusfool28/servicenow-popup-rules/releases/latest).
 2. In ServiceNow, open **System Update Sets > Retrieved Update Sets** and click **Import Update Set from XML**. Choose the file and upload it.
-3. Open **Popup Rules 1.0.0** (the one without "- app"), click **Preview Update Set Batch**, then **Commit Update Set Batch**. It installs the app and the pop-up library together.
-4. Reload the page and open **SPPopup Rules > Popup Rules** in the navigator.
+3. Open **Popup Rules 1.0.1** (the one without "- app"), click **Preview Update Set Batch**, then **Commit Update Set Batch**. It installs the app and the pop-up library together.
+4. Hard refresh the browser (**Ctrl + Shift + R**, Mac: **Cmd + Shift + R**), then open **SPPopup Rules > Popup Rules** in the navigator. Browsers keep the old scripts otherwise.
 
 Try it on a developer or test instance first. Admins and users with the `x_2363005_spp.admin` role can create rules.
 
 **Portals.** When you save an active rule for a catalog item (or with UI Type *Mobile / Service Portal*), the app adds the library to the theme of every portal that has a catalog, and of Employee Center, and tells you which themes it changed. For any other portal, add the JS include **SPPopup** to its theme yourself.
 
-**Samples** (optional): run [`samples/create_sample_rules.js`](samples/create_sample_rules.js) in Scripts - Background with the scope set to **SPPopup Rules**. The third sample needs the demo catalog item from [`install/install_from_github.js`](install/install_from_github.js) and is skipped without it.
+**Samples** (optional): run [`samples/create_sample_rules.js`](samples/create_sample_rules.js) in Scripts - Background with the scope set to **x_2363005_spp**. The third sample needs the demo catalog item from [`install/install_from_github.js`](install/install_from_github.js) and is skipped without it.
 
 **Upgrading**: import the newer file the same way. Your rules stay. If you installed the library earlier with one of the scripts in `install/`, delete the UI Scripts `SPPopup` and `SPPopup_classic`, the JS include `SPPopup` and the Script Include `SPPopupRuleWriter` first, so you don't end up with two copies. Installing the file over an app that was installed with the SDK is not tested.
 

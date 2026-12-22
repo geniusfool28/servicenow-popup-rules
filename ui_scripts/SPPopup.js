@@ -1122,7 +1122,8 @@
     ctx = ctx || {};
     var g_form = ctx.g_form;
     if (!rule || !g_form) { return true; }
-    ctx.event = ctx.event || rule.event;
+    // The classic UI renames onSubmit / onLoad in client scripts to onSubmit<sys_id>, also inside strings
+    ctx.event = String(ctx.event || rule.event || '').replace(/^(onLoad|onChange|onSubmit).*$/, '$1');
 
     if (ctx.event === 'onChange') {
       if (RULE_STATE.suppress[rule.id]) { RULE_STATE.suppress[rule.id] = false; return true; }

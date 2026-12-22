@@ -97,9 +97,33 @@ declare global {
                         table: 'sys_script_include'
                         id: 'b23ae56365e9475d8170b069cb88e386'
                     }
+                    'priv-gr-deleterecord': {
+                        table: 'sys_scope_privilege'
+                        id: 'd5b17651454a4bda8f05ebed06f30d79'
+                    }
+                    'priv-gr-insert': {
+                        table: 'sys_scope_privilege'
+                        id: '203839cfacb5428d969c44a2de7a6ae1'
+                    }
+                    'priv-gr-newrecord': {
+                        table: 'sys_scope_privilege'
+                        id: 'c4c7b54f33984785a800ea16f6be1261'
+                    }
+                    'priv-gr-setvalue': {
+                        table: 'sys_scope_privilege'
+                        id: '35e84d3221114428b1d6ffebe816fb81'
+                    }
                     'priv-gr-setworkflow': {
                         table: 'sys_scope_privilege'
                         id: '3a210d45dfa84d1fb98e49b05e7e9c95'
+                    }
+                    'priv-gr-update': {
+                        table: 'sys_scope_privilege'
+                        id: '018feb6d9a554d2aa0dfd926a0d5fd9c'
+                    }
+                    'priv-read-cat-item': {
+                        table: 'sys_scope_privilege'
+                        id: '5b1f721b2ba84462999266563c95d5ac'
                     }
                     'priv-read-catalog-script': {
                         table: 'sys_scope_privilege'
@@ -112,6 +136,10 @@ declare global {
                     'priv-read-dictionary': {
                         table: 'sys_scope_privilege'
                         id: '9e33112f627c4d9487da1b09d5ae8fc4'
+                    }
+                    'priv-read-incident': {
+                        table: 'sys_scope_privilege'
+                        id: '4dc7259e5c324511b1ffaef82d64e792'
                     }
                     'priv-read-variable': {
                         table: 'sys_scope_privilege'
