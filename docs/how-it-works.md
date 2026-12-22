@@ -31,6 +31,7 @@ sequenceDiagram
 - Catalog item rules generate a **catalog client script** instead (variable = `IO:<variable sys_id>`).
 - Adding, changing or deleting a button or a field action regenerates the script.
 - Deactivating the rule deactivates the script; deleting the rule deletes it.
+- Rules for catalog items (or for Service Portal only) also make sure the library is loaded in the portals: `SPPopupRuleWriter.linkPortals()` adds the `SPPopup` JS include to the theme of each portal that has a catalog, and of Employee Center.
 
 A generated script looks like this (shortened):
 
@@ -88,4 +89,4 @@ flowchart TD
 
 - Only `admin` and `x_2363005_spp.admin` can read or change rules.
 - `PopupRuleAjax` is callable by signed-in users only, checks that the table matches the rule, and reads records with the user's own access.
-- `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header, and never updates a script that isn't its own.
+- `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header, and never updates a script that isn't its own. Its only other job is adding the `SPPopup` JS include to portal themes. Any server script on the instance can call it, so treat it like other global Script Includes.

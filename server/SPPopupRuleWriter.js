@@ -64,5 +64,58 @@ SPPopupRuleWriter.prototype = {
         return false;
     },
 
+    /**
+     * Load SPPopup in the portals where people order things: adds the "SPPopup" JS include to the theme of
+     * every portal that has a catalog, and of Employee Center, if it is not there yet.
+     * The app calls this when a rule for a catalog item (or for Service Portal only) is saved.
+     * Returns the names of the themes it was added to.
+     */
+    linkPortals: function () {
+        var added = [];
+        var inc = new GlideRecord('sp_js_include');
+        inc.addQuery('sys_ui_script.name', 'SPPopup');
+        inc.setLimit(1);
+        inc.query();
+        if (!inc.next()) {
+            return added;
+        }
+        var portalIds = [];
+        var cat = new GlideRecord('m2m_sp_portal_catalog');
+        cat.addQuery('active', true);
+        cat.query();
+        while (cat.next()) {
+            portalIds.push(cat.getValue('sp_portal'));
+        }
+        var seen = {};
+        var portal = new GlideRecord('sp_portal');
+        portal.addNotNullQuery('theme');
+        portal.addQuery('sys_id', 'IN', portalIds.join(',')).addOrCondition('url_suffix', 'esc');
+        portal.query();
+        while (portal.next()) {
+            var theme = portal.getValue('theme');
+            if (seen[theme]) {
+                continue;
+            }
+            seen[theme] = true;
+            var link = new GlideRecord('m2m_sp_theme_js_include');
+            link.addQuery('sp_theme', theme);
+            link.addQuery('sp_js_include.sys_ui_script.name', 'SPPopup');
+            link.setLimit(1);
+            link.query();
+            if (link.next()) {
+                continue;
+            }
+            link = new GlideRecord('m2m_sp_theme_js_include');
+            link.initialize();
+            link.setValue('sp_theme', theme);
+            link.setValue('sp_js_include', inc.getUniqueValue());
+            link.setValue('order', 1000);
+            if (link.insert()) {
+                added.push(portal.theme.getDisplayValue() + '');
+            }
+        }
+        return added;
+    },
+
     type: 'SPPopupRuleWriter'
 };

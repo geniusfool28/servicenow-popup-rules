@@ -41,6 +41,10 @@ PopupRuleGenerator.prototype = {
             }
             rule.setValue('generated_client_script', csId);
         }
+        // Rules meant for portals need the SPPopup library in the portal's theme
+        if (rule.getValue('active') === '1' && (isCatalog || rule.getValue('ui_type') === '1')) {
+            this._linkPortals();
+        }
         return '';
     },
 
@@ -282,10 +286,18 @@ PopupRuleGenerator.prototype = {
     _writer: function () {
         if (typeof global === 'undefined' || typeof global.SPPopupRuleWriter === 'undefined') {
             gs.addErrorMessage('SPPopup Rules needs the global Script Include SPPopupRuleWriter. ' +
-                'Run the SPPopup installer (install/install_background_script.js) first.');
+                'Import the Popup Rules update set again and commit the whole batch.');
             return null;
         }
         return new global.SPPopupRuleWriter();
+    },
+
+    _linkPortals: function () {
+        var added = this._writer().linkPortals();
+        if (added && added.length) {
+            gs.addInfoMessage('SPPopup was added to these portal themes: ' + added.join(', ') +
+                '. Reload the portal page to see the pop-up.');
+        }
     },
 
     _upsertClientScript: function (rule, script) {

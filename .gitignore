@@ -12,3 +12,6 @@ node_modules/
 .env
 *.credentials.json
 sn-config.json
+
+# Built update set (published as a release file)
+/dist/

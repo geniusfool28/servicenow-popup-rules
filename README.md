@@ -57,11 +57,25 @@ Saving a rule writes a real client script (or catalog client script) named `SPPo
 
 ## Install
 
-You need admin on the instance, and Node.js 20+ for the app.
+You need the admin role. No Node.js, no scripts to paste.
 
-**1. The library** (UI Scripts + the global helper the app uses). In *System Definition > Scripts - Background*, scope **global**, run [`install/install_from_github.js`](install/install_from_github.js). It downloads the files from this repo. (No internet access from the instance? Run [`install/install_background_script.js`](install/install_background_script.js) instead: everything is inlined.)
+1. Download **`popup-rules-1.0.0.xml`** from the [latest release](https://github.com/geniusfool28/servicenow-popup-rules/releases/latest).
+2. In ServiceNow, open **System Update Sets > Retrieved Update Sets** and click **Import Update Set from XML**. Choose the file and upload it.
+3. Open **Popup Rules 1.0.0** (the one without "- app"), click **Preview Update Set Batch**, then **Commit Update Set Batch**. It installs the app and the pop-up library together.
+4. Reload the page and open **SPPopup Rules > Popup Rules** in the navigator.
 
-**2. The Popup Rules app** (a scoped app built with the ServiceNow SDK):
+Try it on a developer or test instance first. Admins and users with the `x_2363005_spp.admin` role can create rules.
+
+**Portals.** When you save an active rule for a catalog item (or with UI Type *Mobile / Service Portal*), the app adds the library to the theme of every portal that has a catalog, and of Employee Center, and tells you which themes it changed. For any other portal, add the JS include **SPPopup** to its theme yourself.
+
+**Samples** (optional): run [`samples/create_sample_rules.js`](samples/create_sample_rules.js) in Scripts - Background with the scope set to **SPPopup Rules**. The third sample needs the demo catalog item from [`install/install_from_github.js`](install/install_from_github.js) and is skipped without it.
+
+**Upgrading**: import the newer file the same way. Your rules stay. If you installed the library earlier with one of the scripts in `install/`, delete the UI Scripts `SPPopup` and `SPPopup_classic`, the JS include `SPPopup` and the Script Include `SPPopupRuleWriter` first, so you don't end up with two copies. Installing the file over an app that was installed with the SDK is not tested.
+
+<details>
+<summary>Install from source with the ServiceNow SDK</summary>
+
+First run [`install/install_from_github.js`](install/install_from_github.js) in Scripts - Background (scope **global**) for the library, then:
 
 ```powershell
 cd app
@@ -71,9 +85,8 @@ npx now-sdk build
 npx now-sdk install -a myinstance
 ```
 
-**3. Try the samples** (optional): run [`samples/create_sample_rules.js`](samples/create_sample_rules.js) in Scripts - Background with the scope set to **SPPopup Rules**.
-
-Then open **SPPopup Rules > Popup Rules** in the navigator. Admins and users with `x_2363005_spp.admin` can create rules.
+To build the update set file yourself: `npx now-sdk build` in `app/`, then `node tools/build-update-set.js` in the root. It writes `dist/popup-rules-<version>.xml`.
+</details>
 
 ## Prefer code? Use the library directly
 
@@ -109,7 +122,7 @@ function getSPPopup() {
 | Classic UI | `GlideModal` | ✅ |
 | Workspaces (Next Experience, `/now/...`) | SPPopup's own overlay | ✅ |
 
-Tested on a Brazil personal developer instance: the three samples above in their interfaces, plus every library pop-up type, the catalog examples and `confirmSubmit` through a real checkout.
+Tested on a Brazil personal developer instance, installed from the release file: the three samples above in the classic UI, Service Operations Workspace, Service Portal and Employee Center. Also tested: every library pop-up type, the catalog examples and `confirmSubmit` through a real checkout.
 
 ## Repository
 
@@ -120,7 +133,8 @@ server/         SPPopupRuleWriter.js: global helper that writes the generated cl
 samples/        the sample rules from the screenshots
 examples/       hand-written client scripts that use the library directly
 widgets/        a portal gallery widget with every pop-up type
-install/        installers (from GitHub, or fully inlined)
+install/        script installers for the library alone, with demo items
+tools/          builds the update set file and the inlined installer
 docs/           how it works, API reference, screenshots
 ```
 

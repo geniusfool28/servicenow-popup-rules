@@ -38,10 +38,17 @@
   upsert('sys_ui_script', { name: 'SPPopup_classic' },
     { script: uiCode, ui_type: '0', global: 'true', active: 'true' });
   var jsIncId = upsert('sp_js_include', { display_name: 'SPPopup' }, { source: 'local', sys_ui_script: uiScriptId });
+  var linked = {};
   var portal = new GlideRecord('sp_portal');
-  if (portal.get('url_suffix', 'sp') && portal.getValue('theme')) {
-    upsert('m2m_sp_theme_js_include', { sp_theme: portal.getValue('theme'), sp_js_include: jsIncId }, { order: '1000' });
-  } else { log.push('WARNING: /sp theme not found - add the SPPopup JS include manually'); }
+  portal.addQuery('url_suffix', 'IN', 'sp,esc'); // Service Portal and Employee Center
+  portal.addNotNullQuery('theme');
+  portal.query();
+  while (portal.next()) {
+    var theme = portal.getValue('theme');
+    if (linked[theme]) { continue; }
+    linked[theme] = true;
+    upsert('m2m_sp_theme_js_include', { sp_theme: theme, sp_js_include: jsIncId }, { order: '1000' });
+  }
 
   // Global helper for the SPPopup Rules app: writes the client scripts it generates
   upsert('sys_script_include', { name: 'SPPopupRuleWriter' },

@@ -12,9 +12,6 @@ import {
     ScriptColumn,
     HtmlColumn,
 } from '@servicenow/sdk/core'
-import { spp_admin } from './roles.now'
-
-const ADMIN = [spp_admin]
 
 // Script templates shown in a new rule / button
 const CONDITION_SCRIPT = `function condition(g_form) {
@@ -63,10 +60,9 @@ export const x_2363005_spp_rule = Table({
     label: 'Popup Rule',
     display: 'name',
     audit: true,
-    readRoles: ADMIN,
-    createRoles: ADMIN,
-    writeRoles: ADMIN,
-    deleteRoles: ADMIN,
+    // Written out because update sets do not fill in the platform's defaults
+    actions: { read: true, create: false, update: false, delete: false },
+    allowWebServiceAccess: true,
     schema: {
         name: StringColumn({ label: 'Name', mandatory: true, maxLength: 100 }),
         active: BooleanColumn({ label: 'Active', default: true }),
@@ -110,7 +106,7 @@ export const x_2363005_spp_rule = Table({
         variable: ReferenceColumn({
             label: 'Variable',
             referenceTable: 'item_option_new',
-            referenceQual: "javascript:'cat_item=' + current.catalog_item",
+            referenceQual: "javascript:'cat_item=' + (current ? current.catalog_item : '')",
             useReferenceQualifier: 'advanced',
         }),
         values: StringColumn({
@@ -183,10 +179,9 @@ export const x_2363005_spp_button = Table({
     label: 'Popup Rule Button',
     display: 'label',
     audit: true,
-    readRoles: ADMIN,
-    createRoles: ADMIN,
-    writeRoles: ADMIN,
-    deleteRoles: ADMIN,
+    // Written out because update sets do not fill in the platform's defaults
+    actions: { read: true, create: false, update: false, delete: false },
+    allowWebServiceAccess: true,
     schema: {
         rule: ReferenceColumn({
             label: 'Popup rule',
@@ -257,10 +252,9 @@ export const x_2363005_spp_field_action = Table({
     label: 'Popup Rule Field Action',
     display: 'field',
     audit: true,
-    readRoles: ADMIN,
-    createRoles: ADMIN,
-    writeRoles: ADMIN,
-    deleteRoles: ADMIN,
+    // Written out because update sets do not fill in the platform's defaults
+    actions: { read: true, create: false, update: false, delete: false },
+    allowWebServiceAccess: true,
     schema: {
         rule: ReferenceColumn({
             label: 'Popup rule',
