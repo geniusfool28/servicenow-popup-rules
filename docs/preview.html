@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPPopup preview</title>
+  <style>
+    body { margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; background: #f2f4f7; color: #101828; }
+    body.dark { background: #0c111d; color: #f5f5f6; }
+    header { padding: 32px 32px 8px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    p { margin: 0; color: #667085; }
+    .bar, .grid { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 32px; }
+    button.demo { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff;
+                  font: 600 14px/1 inherit; cursor: pointer; color: #344054; }
+    body.dark button.demo { background: #161b26; border-color: #333741; color: #cecfd2; }
+    label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+    pre { margin: 0 32px; padding: 12px 16px; border-radius: 10px; background: #fff; font-size: 12px; min-height: 40px; }
+    body.dark pre { background: #161b26; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SPPopup preview</h1>
+    <p>Serve this folder (e.g. <code>npx http-server .</code>) and open /docs/preview.html. Pick a simulated company theme to see the pop-ups adapt.</p>
+  </header>
+  <div class="bar">
+    <label>Simulated company theme
+      <select id="company">
+        <option value="">None (SPPopup default)</option>
+        <option value="0,128,163|6px|Lato, Arial|255,255,255">ServiceNow Polaris (teal)</option>
+        <option value="200,16,46|2px|Georgia, serif|255,255,255">Red, square buttons, serif font</option>
+        <option value="0,120,212|20px|Segoe UI|255,255,255">Blue, pill buttons</option>
+        <option value="250,204,21|8px|Verdana|255,255,255">Light yellow brand</option>
+        <option value="129,140,248|8px|Inter|17,24,39">Dark workspace theme</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="dark"> Force dark</label>
+    <label>Override brand color <input type="color" id="brand" value="#4f46e5"></label>
+  </div>
+  <div class="grid" id="grid"></div>
+  <pre id="out">Click a button</pre>
+
+  <script src="../ui_scripts/SPPopup.js"></script>
+  <script>
+    var out = document.getElementById('out');
+    function show(r) { out.textContent = JSON.stringify(r, null, 2); }
+    var demos = {
+      'Info': function () { return SPPopup.info('Your changes have been saved and will sync in a few minutes.'); },
+      'Success': function () { return SPPopup.success('Request REQ0010023 was submitted.\nYou will get an email when it is approved.', { title: 'Request submitted' }); },
+      'Warning': function () { return SPPopup.warning('This item is out of stock. Delivery may take up to 2 weeks.', { title: 'Delayed delivery' }); },
+      'Error': function () { return SPPopup.error('We could not reach the server. Check your connection and try again.', { title: 'Something went wrong' }); },
+      'Note': function () { return SPPopup.note('VPN access needs approval from your manager before it can be enabled.'); },
+      'Reminder': function () { return SPPopup.reminder('Your loan laptop must be returned within {days} days.', { data: { days: 5 } }); },
+      'Confirm': function () { return SPPopup.confirm('Do you want to submit this request now?', { title: 'Submit request?', okLabel: 'Submit' }); },
+      'Delete': function () { return SPPopup.confirmDelete('This attachment will be removed permanently. This cannot be undone.', { title: 'Delete attachment?' }); },
+      'Prompt': function () { return SPPopup.prompt('Tell us why you are cancelling this request.', '', { title: 'Cancel request', required: true }); },
+      'Many buttons': function () {
+        return SPPopup.choice('How would you like to handle this incident?', [
+          { label: 'Close', cancel: true },
+          { label: 'Snooze 1h', style: 'warning' },
+          { label: 'Escalate', style: 'danger' },
+          { label: 'Assign to me', style: 'primary' }
+        ], { title: 'INC0012345 - Email is down', size: 'lg' });
+      },
+      'Dismissible': function () { return SPPopup.info('Press Esc, click outside or use the X to close.', { title: 'Can be dismissed', allowDismiss: true }); }
+    };
+    var grid = document.getElementById('grid');
+    Object.keys(demos).forEach(function (name) {
+      var b = document.createElement('button');
+      b.className = 'demo';
+      b.textContent = name;
+      b.onclick = function () { demos[name]().then(show); };
+      grid.appendChild(b);
+    });
+    // Simulates a company theme with the same --now-* variables ServiceNow sets on the page
+    document.getElementById('company').onchange = function (e) {
+      var root = document.documentElement.style;
+      ['--now-actionable--primary--background-color', '--now-button--border-radius', '--now-font-family', '--now-color_background--primary']
+        .forEach(function (n) { root.removeProperty(n); });
+      if (e.target.value) {
+        var v = e.target.value.split('|');
+        root.setProperty('--now-actionable--primary--background-color', v[0]);
+        root.setProperty('--now-button--border-radius', v[1]);
+        root.setProperty('--now-font-family', v[2]);
+        root.setProperty('--now-color_background--primary', v[3]);
+      }
+      document.body.classList.toggle('dark', !!e.target.value && v[3] !== '255,255,255');
+      SPPopup.config({ primaryColor: null });     // let the detected theme decide again
+      out.textContent = 'Detected: ' + JSON.stringify(SPPopup.hostTheme(true), null, 2);
+    };
+    document.getElementById('dark').onchange = function (e) {
+      document.body.classList.toggle('dark', e.target.checked);
+      SPPopup.config({ theme: e.target.checked ? 'dark' : null });
+    };
+    document.getElementById('brand').oninput = function (e) { SPPopup.config({ primaryColor: e.target.value }); };
+  </script>
+</body>
+</html>

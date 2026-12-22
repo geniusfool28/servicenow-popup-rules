@@ -1,0 +1,136 @@
+# ServiceNow Popup Rules
+
+**Modern, on-brand pop-ups for ServiceNow, configured from a form instead of client scripts.**
+
+Create a *Popup Rule* the way you create a UI policy: pick the table, the field, the conditions, the message and the buttons. Save it, and the pop-up works in the **classic UI**, **workspaces** (Service Operations Workspace and others) and the **Service Portal / Employee Center**. It matches your instance's theme automatically.
+
+| Classic UI | Workspace | Service Portal |
+|---|---|---|
+| ![Major incident warning in the classic UI](docs/screenshots/01-classic-major-incident.png) | ![Unassigned P1 check in Service Operations Workspace](docs/screenshots/02-workspace-unassigned-p1.png) | ![Home delivery reminder on a catalog item](docs/screenshots/03-portal-home-delivery.png) |
+| *Impact set to High: a warning, Description becomes mandatory, one click raises Urgency* | *Saving a P1 with no assignee: asks first (onSubmit)* | *Home delivery chosen: a reminder with a "Deliver to the office instead" button* |
+
+All three are Popup Rules: no client script was written for them. [How they are set up](samples/README.md).
+
+## Why
+
+`alert()`, `confirm()` and `g_form.addInfoMessage()` are easy to miss and can't offer choices. Writing a styled modal by hand means a different API in each interface (`spModal`, `GlideModal`, `g_modal`) and a client script for every case. Popup Rules gives admins one form for all of it, and gives developers one library (`SPPopup`) when they do want code.
+
+## Features
+
+**The Popup Rule form**
+
+![The Popup Rule form](docs/screenshots/04-popup-rule-form.png)
+
+| The pop-up | Conditions, buttons and their actions |
+|---|---|
+| ![Pop-up tab: type, title, message](docs/screenshots/05-popup-tab.png) | ![Condition builder and the Popup Rule Buttons related list](docs/screenshots/06-conditions-and-buttons.png) |
+
+- **Where**: a table or a catalog item, UI Type (All / Desktop / Mobile and Service Portal), all views or one view
+- **When**: onLoad, onChange (pick the field or variable) or onSubmit
+- **Conditions**: "only when the value is", the standard condition builder, or a script condition when it gets complex
+- **Active** flag, order, and how often to show it (every time, once per form, once per session)
+- **The pop-up**: type (info, success, warning, error, question, note, reminder), title, HTML message with placeholders (`{label}`, `{value}`, `{oldValue}`, `${any_field}`), size, whether it can be closed with X or Esc
+- **Buttons** (related list), each with an **action** from a dropdown: none (just close), submit / save, cancel the submit, set / clear / revert a value, make a field mandatory, read-only, visible or hidden, show a message, open a URL, run a script
+- **Field actions** (related list), like UI policy actions, with **Reverse if false**
+- **Advanced**: a before-show script (browser) and a server script (look up data, change the message, skip the pop-up)
+
+**The pop-ups**
+
+- Block the form like `alert()`: the user has to choose a button
+- Pick up the instance's **brand color, font, corner radius and dark mode** automatically
+- Any number of buttons, keyboard accessible, Esc blocked unless allowed, stacked buttons on phones
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Admin saves a<br/>Popup Rule] --> B[Business rule generates<br/>a client script]
+    B --> C[Form loads / field changes /<br/>form is submitted]
+    C --> D{Conditions}
+    D -- values or script --> E[Checked in the browser]
+    D -- condition builder or<br/>server script --> F[GlideAjax:<br/>checked on the server]
+    E --> G[SPPopup shows the pop-up<br/>and runs the button actions]
+    F --> G
+```
+
+Saving a rule writes a real client script (or catalog client script) named `SPPopup Rule: <name>`, so the platform decides when it runs, exactly like a hand-written one. Details: [docs/how-it-works.md](docs/how-it-works.md).
+
+## Install
+
+You need admin on the instance, and Node.js 20+ for the app.
+
+**1. The library** (UI Scripts + the global helper the app uses). In *System Definition > Scripts - Background*, scope **global**, run [`install/install_from_github.js`](install/install_from_github.js). It downloads the files from this repo. (No internet access from the instance? Run [`install/install_background_script.js`](install/install_background_script.js) instead: everything is inlined.)
+
+**2. The Popup Rules app** (a scoped app built with the ServiceNow SDK):
+
+```powershell
+cd app
+npm install
+npx now-sdk auth --add https://<instance>.service-now.com --type basic --alias myinstance
+npx now-sdk build
+npx now-sdk install -a myinstance
+```
+
+**3. Try the samples** (optional): run [`samples/create_sample_rules.js`](samples/create_sample_rules.js) in Scripts - Background with the scope set to **SPPopup Rules**.
+
+Then open **SPPopup Rules > Popup Rules** in the navigator. Admins and users with `x_2363005_spp.admin` can create rules.
+
+## Prefer code? Use the library directly
+
+```js
+SPPopup.choice('How should we handle this incident?', [
+  { label: 'Escalate',     style: 'danger',  action: escalate },
+  { label: 'Assign to me', style: 'primary', action: assignToMe },
+  { label: 'Close', cancel: true }
+], { title: 'INC0012345', type: 'warning' });
+
+function onSubmit() {
+  return SPPopup.confirmSubmit(g_form, 'Submit this request?');
+}
+```
+
+`alert`, `confirm`, `prompt`, `info`, `success`, `warning`, `error`, `note`, `reminder`, `yesNo`, `confirmDelete`, `choice`, `fieldNote`, `confirmSubmit`, `widget` (portal) and `open`. Full reference: [docs/SPPopup-API.md](docs/SPPopup-API.md). Examples: [`examples/`](examples).
+
+In workspace client scripts `window` is `null` and the library comes from `g_ui_scripts`, so get it like this:
+
+```js
+function getSPPopup() {
+  if (typeof SPPopup !== 'undefined' && SPPopup) { return SPPopup; }        // portal, classic UI
+  if (typeof g_ui_scripts !== 'undefined') { return g_ui_scripts.SPPopup; } // workspaces
+  return null;
+}
+```
+
+## Where it works
+
+| Interface | Drawn with | |
+|---|---|---|
+| Service Portal / Employee Center | `spModal` | ✅ |
+| Classic UI | `GlideModal` | ✅ |
+| Workspaces (Next Experience, `/now/...`) | SPPopup's own overlay | ✅ |
+
+Tested on a Brazil personal developer instance: the three samples above in their interfaces, plus every library pop-up type, the catalog examples and `confirmSubmit` through a real checkout.
+
+## Repository
+
+```
+app/            SPPopup Rules scoped app (ServiceNow SDK / Fluent): tables, form, UI policies, generator
+ui_scripts/     SPPopup.js: the browser library (pop-ups, theme matching, rule engine)
+server/         SPPopupRuleWriter.js: global helper that writes the generated client scripts
+samples/        the sample rules from the screenshots
+examples/       hand-written client scripts that use the library directly
+widgets/        a portal gallery widget with every pop-up type
+install/        installers (from GitHub, or fully inlined)
+docs/           how it works, API reference, screenshots
+```
+
+## Good to know
+
+- The app's scope is `x_2363005_spp` (the vendor prefix of the instance it was built on). It installs under that scope anywhere.
+- Scoped apps can't create client scripts, so the app hands that one write to a small global Script Include, `SPPopupRuleWriter`. It only writes scripts named `SPPopup Rule: ...` that start with the app's generated header.
+- Don't edit the generated client scripts: saving the rule overwrites them. Deactivating or deleting the rule does the same to its script.
+- In workspaces, SPPopup draws its own overlay because `g_modal` only offers OK / Cancel style dialogs. Workspaces run UI Scripts in a sandbox; SPPopup reaches the page through `globalThis`. A future ServiceNow release could restrict that.
+
+## License
+
+[MIT](LICENSE)

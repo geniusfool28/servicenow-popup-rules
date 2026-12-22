@@ -1,0 +1,19 @@
+<div class="sp-popup-gallery panel panel-default">
+  <div class="panel-heading">
+    <h3 class="panel-title">SPPopup gallery</h3>
+  </div>
+  <div class="panel-body">
+    <p class="text-muted">Every pop-up type from the SPPopup UI Script.</p>
+
+    <div class="row">
+      <div class="col-sm-6" ng-repeat="demo in c.demos">
+        <button class="btn btn-block" ng-class="demo.css" ng-click="demo.run()">{{demo.label}}</button>
+      </div>
+    </div>
+
+    <div class="result" ng-if="c.lastResult">
+      <strong>Last result:</strong>
+      <pre>{{c.lastResult | json}}</pre>
+    </div>
+  </div>
+</div>

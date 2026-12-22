@@ -1,0 +1,21 @@
+<div class="spmodal-demo panel panel-default">
+  <div class="panel-heading">
+    <h3 class="panel-title">spModal Pop-up Examples</h3>
+  </div>
+  <div class="panel-body">
+    <p class="text-muted">Click a button to open each type of pop-up.</p>
+
+    <div class="btn-group-vertical btn-block">
+      <button class="btn btn-default" ng-click="c.showAlert()">1. Alert</button>
+      <button class="btn btn-default" ng-click="c.showConfirm()">2. Confirm</button>
+      <button class="btn btn-default" ng-click="c.showPrompt()">3. Prompt</button>
+      <button class="btn btn-default" ng-click="c.showCustomButtons()">4. Custom buttons</button>
+      <button class="btn btn-default" ng-click="c.showHtml()">5. HTML message (large)</button>
+      <button class="btn btn-primary" ng-click="c.showEmbeddedWidget()">6. Embedded widget (form)</button>
+    </div>
+
+    <div class="result" ng-if="c.lastResult">
+      <strong>Last result:</strong> {{c.lastResult}}
+    </div>
+  </div>
+</div>

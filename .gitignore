@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node / tooling (if added later)
+node_modules/
+*.log
+
+# Secrets / instance credentials
+.env
+*.credentials.json
+sn-config.json
