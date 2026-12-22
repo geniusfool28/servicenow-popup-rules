@@ -57,6 +57,8 @@ Saving a rule writes a real client script (or catalog client script) named `SPPo
 
 ## Install
 
+**New here?** The [setup guide (PDF)](docs/Popup-Rules-Setup-Guide.pdf) shows every step with pictures and has five short tests to check that it works. There is a [Word version](docs/Popup-Rules-Setup-Guide.docx) too.
+
 You need the admin role. No Node.js, no scripts to paste.
 
 1. Download **`popup-rules-1.0.1.xml`** from the [latest release](https://github.com/geniusfool28/servicenow-popup-rules/releases/latest).
