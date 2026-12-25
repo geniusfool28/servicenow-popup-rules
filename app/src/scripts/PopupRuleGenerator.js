@@ -25,7 +25,7 @@ PopupRuleGenerator.prototype = {
         var script = this.buildScript(rule);
 
         if (isCatalog) {
-            this._remove('sys_script_client', rule.getValue('generated_client_script'));
+            this._remove('sys_script_client', rule.getValue('generated_client_script'), rule);
             rule.setValue('generated_client_script', '');
             var catId = this._upsertCatalogScript(rule, script);
             if (!catId) {
@@ -33,7 +33,7 @@ PopupRuleGenerator.prototype = {
             }
             rule.setValue('generated_catalog_script', catId);
         } else {
-            this._remove('catalog_script_client', rule.getValue('generated_catalog_script'));
+            this._remove('catalog_script_client', rule.getValue('generated_catalog_script'), rule);
             rule.setValue('generated_catalog_script', '');
             var csId = this._upsertClientScript(rule, script);
             if (!csId) {
@@ -84,8 +84,8 @@ PopupRuleGenerator.prototype = {
 
     /** Delete what was generated for a rule. Use from an after/before delete rule. */
     removeGenerated: function (rule) {
-        this._remove('sys_script_client', rule.getValue('generated_client_script'));
-        this._remove('catalog_script_client', rule.getValue('generated_catalog_script'));
+        this._remove('sys_script_client', rule.getValue('generated_client_script'), rule);
+        this._remove('catalog_script_client', rule.getValue('generated_catalog_script'), rule);
     },
 
     validate: function (rule) {
@@ -147,6 +147,7 @@ PopupRuleGenerator.prototype = {
                 size: rule.getValue('size') || 'md',
                 allowDismiss: rule.getValue('allow_dismiss') === '1',
             },
+            reply: this._reply(rule, isCatalog),
             fieldActions: this._fieldActions(rule, isCatalog),
             buttons: this._buttons(rule, isCatalog),
         };
@@ -169,6 +170,7 @@ PopupRuleGenerator.prototype = {
                 scripts.push('rule.buttons[' + i + '].script = ' + self._wrap(b._script, 'onClick') + ';');
             }
             delete b._script;
+            delete b._actionLabel;
         });
 
         var type = def.event;
@@ -251,6 +253,44 @@ PopupRuleGenerator.prototype = {
             });
     },
 
+    /** The typed reply a rule asks for, or null. */
+    _reply: function (rule, isCatalog) {
+        if (rule.getValue('ask_reply') !== '1') {
+            return null;
+        }
+        var field = (isCatalog ? rule.getValue('reply_variable') : rule.getValue('reply_field')) || '';
+        return {
+            label: rule.getValue('reply_label') || '',
+            required: rule.getValue('reply_required') === '1',
+            field: field,
+            text: rule.getValue('reply_text') || '',
+            append: !isCatalog && !!field && this._isJournal(rule.getValue('table'), field),
+        };
+    },
+
+    // Work notes, comments and other journal fields
+    _isJournal: function (table, field) {
+        try {
+            var gr = new GlideRecord(table);
+            gr.initialize();
+            return gr.isValidField(field) && String(gr.getElement(field).getED().getInternalType()).indexOf('journal') === 0;
+        } catch (e) {
+            return false;
+        }
+    },
+
+    /** True when a rule asks for a reply but neither saves it nor uses it in a button. */
+    replyIsLost: function (rule) {
+        var isCatalog = rule.getValue('applies_to') === 'catalog_item';
+        var reply = this._reply(rule, isCatalog);
+        if (!reply || reply.field) {
+            return false;
+        }
+        return !this._buttons(rule, isCatalog).some(function (b) {
+            return b.action === 'run_script' || (b.action === 'set_value' && b.value.indexOf('{reply}') > -1);
+        });
+    },
+
     _fieldActions: function (rule, isCatalog) {
         var list = [];
         var gr = new GlideRecord('x_2363005_spp_field_action');
@@ -289,6 +329,7 @@ PopupRuleGenerator.prototype = {
                 value: gr.getValue('value') || '',
                 url: gr.getValue('url') || '',
                 newTab: gr.getValue('new_tab') === '1',
+                _actionLabel: gr.getDisplayValue('action'),
                 _script: gr.getValue('action') === 'run_script' ? gr.getValue('script') : '',
             });
         }
@@ -362,13 +403,13 @@ PopupRuleGenerator.prototype = {
         });
     },
 
-    _remove: function (table, id) {
+    _remove: function (table, id, rule) {
         if (!id) {
             return;
         }
         var w = this._writer();
         if (w) {
-            w.remove(table, id);
+            w.remove(table, id, rule.getUniqueValue());
         }
     },
 

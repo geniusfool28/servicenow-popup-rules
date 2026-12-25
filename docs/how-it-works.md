@@ -8,6 +8,8 @@
 | **PopupRuleGenerator** | app Script Include | turns a rule into the JavaScript of a client script |
 | **SPPopupRuleWriter** | global Script Include | saves that client script (scoped apps may not create `sys_script_client` records) |
 | **PopupRuleAjax** | app Script Include, client callable | checks condition-builder conditions and runs the server script |
+| **PopupRuleAdmin** | app Script Include, client callable | what the Preview button and the template page need |
+| **PopupRuleTemplates** | app Script Include | the ready-made rules behind *New from Template* |
 | **SPPopup** | UI Script | draws the pop-up in each interface and runs `SPPopup.runRule()` |
 
 ## 1. Saving a rule
@@ -73,6 +75,22 @@ flowchart TD
 - **onSubmit**: the submit is held while the pop-up is open. *Submit / save* submits again with the same action the user clicked (Save, Update, Resolve...). If the server says the conditions don't match, the form is submitted again automatically.
 - A **revert** button sets the old value back and ignores the onChange that this causes.
 
+### Typed replies
+
+With **Ask for a typed reply** the pop-up gets a text box.
+
+- Every button saves the reply, except *Cancel the submit* and *Revert to the previous value*: those take the user back, so they need no reply.
+- *Text to save* can use the message placeholders and `{reply}`, for example `Urgency lowered to {label}: {reply}`.
+- Work notes, comments and other journal fields are added to. Any other field is replaced.
+- The reply is put in the field before the button's own action runs, so *Submit / save* saves it with the record. It is saved like any other form value: in an onChange or onLoad rule, when the user saves the form.
+- The field has to be on the form (it may be hidden). If it isn't, the user gets a message instead of losing the text, and saving again goes through.
+- A *Set field value* button can use `{reply}` in its value, and a button script gets the text as `result.value`.
+- With no buttons of your own, an onChange rule that asks for a reply shows *Undo* and *Save*.
+
+### Preview
+
+**Preview** shows the pop-up with the values that are on the rule form now, saved or not, and the buttons that are saved. Placeholders get sample texts: `{label}` is the label of the first value, `${number}` shows as `[Number]`. Buttons only tell you what they would do. The rule's scripts and conditions don't run.
+
 ## 3. The server check
 
 `PopupRuleAjax.evaluate` gets the rule, the table, the record sys_id and the values of the fields the condition uses (only the ones on the form; for the others the saved record is used).
@@ -89,6 +107,10 @@ flowchart TD
 
 - Only `admin` and `x_2363005_spp.admin` can read or change rules.
 - `PopupRuleAjax` is callable by signed-in users only, checks that the table matches the rule, and reads records with the user's own access.
-- `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header, and never updates a script that isn't its own. Its only other job is adding the `SPPopup` JS include to portal themes. It works only for users with the `x_2363005_spp.admin` role (or admin).
+- `PopupRuleAdmin` (preview and templates) works only for users with the `x_2363005_spp.admin` role (or admin). Previews use field labels, never data from a record.
+- `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header. A rule can only change or delete the script that was generated for it. Its only other job is adding the `SPPopup` JS include to portal themes. It works only for users with the `x_2363005_spp.admin` role (or admin).
 - **`x_2363005_spp.admin` is a powerful role.** Its users write scripts that run in other people's browsers and on the server. Give it only to people you would trust with client scripts and business rules.
 - `PopupRuleAjax` answers only for records the user can read, and accepts form values only for the rule's own field and the fields in its conditions.
+- **Conditions can give something away.** A user learns whether the pop-up appears, also when the condition uses a field or a related record they can't read. For `caller_id.vip = true`, anyone who can call the rule could find out who is a VIP. Don't build conditions on secrets.
+- **Pop-ups are not a security control.** They run in the browser, like every client script, and an onSubmit rule lets the save go on if its server check fails. Use a business rule, data policy or ACL for anything that must be enforced.
+- Message HTML is cleaned before it is shown: scripts, `onclick` and similar attributes, `javascript:` links, embedded pages and form fields are removed. Values from placeholders are always escaped.

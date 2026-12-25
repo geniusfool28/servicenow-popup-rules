@@ -17,6 +17,11 @@ src/fluent/
 src/scripts/
   PopupRuleGenerator.js   rule -> client script (JavaScript that calls SPPopup.runRule)
   PopupRuleAjax.js        server side check: condition builder + server script
+  PopupRuleAdmin.js       GlideAjax for the Preview button and the template page
+  PopupRuleTemplates.js   the ready-made rules: add your own template here
+src/client/
+  preview-rule.js         the Preview button
+  templates.*             the "New from Template" page
 ```
 
 Outside this folder, the app relies on:

@@ -81,9 +81,21 @@ declare global {
                         table: 'sys_app_module'
                         id: '7f018d036ecf418497d177e6c933653a'
                     }
+                    'module-template': {
+                        table: 'sys_app_module'
+                        id: 'd197686f7d2c439c931a8ef71fc854ab'
+                    }
                     package_json: {
                         table: 'sys_module'
                         id: 'c73eb905d2754479b2a9e8f9e7c5ebb8'
+                    }
+                    PopupRuleAdmin: {
+                        table: 'sys_script_include'
+                        id: '5469b88a668045ccbc3d1a68477ff902'
+                    }
+                    'PopupRuleAdmin-execute': {
+                        table: 'sys_security_acl'
+                        id: '6ae6b07afe3e4ae1aef52a6117367541'
                     }
                     PopupRuleAjax: {
                         table: 'sys_script_include'
@@ -96,6 +108,18 @@ declare global {
                     PopupRuleGenerator: {
                         table: 'sys_script_include'
                         id: 'b23ae56365e9475d8170b069cb88e386'
+                    }
+                    PopupRuleTemplates: {
+                        table: 'sys_script_include'
+                        id: '24e6f470f5834828b6caf5d92c8d6eeb'
+                    }
+                    'priv-api-roles': {
+                        table: 'sys_scope_privilege'
+                        id: '069be3f737854155a0732cb057a98a20'
+                    }
+                    'priv-api-tables': {
+                        table: 'sys_scope_privilege'
+                        id: 'b5d3793c12d34785be61206baf165752'
                     }
                     'priv-element': {
                         table: 'sys_scope_privilege'
@@ -173,13 +197,25 @@ declare global {
                         table: 'sys_security_acl'
                         id: '0ce2db8f0d3a43618b6096ccd9588548'
                     }
+                    'rule-from-template': {
+                        table: 'sys_ui_action'
+                        id: 'e53ad91f1cf5435492b16d469fc93772'
+                    }
                     'rule-generate': {
                         table: 'sys_script'
                         id: '9dda901261084c2c9f7b83509603f7b6'
                     }
+                    'rule-inactive-note': {
+                        table: 'sys_script_client'
+                        id: '90528332e1b14d80a4ed873492d3fb6c'
+                    }
                     'rule-intro': {
                         table: 'sys_ui_annotation'
                         id: '5f90cce3879340c5a17194c2d2af7b36'
+                    }
+                    'rule-preview': {
+                        table: 'sys_ui_action'
+                        id: '64de282bcb5741c580fea58f8f028077'
                     }
                     'rule-read': {
                         table: 'sys_security_acl'
@@ -205,6 +241,10 @@ declare global {
                         table: 'sys_security_acl'
                         id: '167629f10bb6410091a34b27399b914e'
                     }
+                    'templates-page-read': {
+                        table: 'sys_security_acl'
+                        id: 'bcdc1b0bc20046f9b55210aa88a3a6a2'
+                    }
                 }
                 composite: [
                     {
@@ -221,6 +261,13 @@ declare global {
                         key: {
                             table: 'x_2363005_spp_rule'
                             short_description: 'Popup Rule: onChange field (table)'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_page'
+                        id: '03bbde8ff55348de9911225f2412b69b'
+                        key: {
+                            endpoint: 'x_2363005_spp_templates.do'
                         }
                     },
                     {
@@ -267,6 +314,14 @@ declare global {
                             }
                             element: 'values'
                             position: '0'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_policy'
+                        id: '05a097205e25475f89281f4ccd2b2395'
+                        key: {
+                            table: 'x_2363005_spp_rule'
+                            short_description: 'Popup Rule: save the reply in a field'
                         }
                     },
                     {
@@ -361,6 +416,20 @@ declare global {
                             }
                             element: 'applies_to'
                             position: '10'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_policy_action'
+                        id: '07ccbbc3110e4f5e9954cc2f380097d7'
+                        key: {
+                            ui_policy: {
+                                id: '728f0356ea79421982467274c24e6ccb'
+                                key: {
+                                    table: 'x_2363005_spp_rule'
+                                    short_description: 'Popup Rule: typed reply'
+                                }
+                            }
+                            field: 'reply_label'
                         }
                     },
                     {
@@ -720,6 +789,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '14d146b1747440189d9565ef5df1531b'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_variable'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '1631e2ddbe8144da8a8482a4cd694f31'
                         key: {
@@ -942,6 +1020,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_policy'
+                        id: '1ebfa1470053417a980fba5fec28edce'
+                        key: {
+                            table: 'x_2363005_spp_rule'
+                            short_description: 'Popup Rule: save the reply in a variable'
+                        }
+                    },
+                    {
                         table: 'sys_db_object'
                         id: '1f6df70437d84940bdb7f14d93bfea78'
                         key: {
@@ -1006,6 +1092,28 @@ declare global {
                         key: {
                             name: 'x_2363005_spp_field_action'
                             element: 'visible'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '21ffcb09aba54aa5af7204a65224a99d'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'reply_text'
+                            position: '13'
                         }
                     },
                     {
@@ -1215,6 +1323,14 @@ declare global {
                             value: 'warning'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '2ce46d3d4c7a4a41a6a53256172d517e'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_variable'
                         }
                     },
                     {
@@ -1462,6 +1578,7 @@ declare global {
                     {
                         table: 'sys_ui_element'
                         id: '34ee32ef785e4126bada6ffe3c20eca1'
+                        deleted: true
                         key: {
                             sys_ui_section: {
                                 id: '750f5e0961cb43848de0a33a8ce93a79'
@@ -1622,6 +1739,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '3e860b38facb4592b1f7c0f93ded39da'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_field'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_security_acl_role'
                         id: '3ed75c67de414f52ad57dd12137a9e1c'
                         key: {
@@ -1640,6 +1766,28 @@ declare global {
                         key: {
                             name: 'x_2363005_spp_rule'
                             element: 'popup_type'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '4076257720e743b78c5f5fc8c80d6b25'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'reply_field'
+                            position: '11'
                         }
                     },
                     {
@@ -1786,6 +1934,19 @@ declare global {
                             value: 'open_url'
                             language: 'en'
                             dependent_value: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_action_role'
+                        id: '4984f7a4e5364d318dfe91121a409316'
+                        key: {
+                            sys_ui_action: 'e53ad91f1cf5435492b16d469fc93772'
+                            sys_user_role: {
+                                id: '319de84411354ec8aa0d55f1ee5c7bcf'
+                                key: {
+                                    name: 'x_2363005_spp.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -2146,6 +2307,14 @@ declare global {
                         key: {
                             name: 'x_2363005_spp_field_action'
                             element: 'mandatory'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '5dfa4d7bdb504cc99d425ccd6e527d50'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_field'
                         }
                     },
                     {
@@ -2526,6 +2695,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_policy'
+                        id: '728f0356ea79421982467274c24e6ccb'
+                        key: {
+                            table: 'x_2363005_spp_rule'
+                            short_description: 'Popup Rule: typed reply'
+                        }
+                    },
+                    {
                         table: 'sys_documentation'
                         id: '72fe9c5ccb88482eb09d31192937c3b7'
                         key: {
@@ -2582,6 +2759,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_element'
+                        id: '74893876db9f4c1998e4a03baf74277b'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'reply_variable'
+                            position: '12'
+                        }
+                    },
+                    {
                         table: 'sys_ui_list_element'
                         id: '749fc82191994b9492b7380dcb8e0a0f'
                         key: {
@@ -2602,6 +2801,28 @@ declare global {
                                 }
                             }
                             element: 'field'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '74cda740d9e94da3a36a8d48a99bdfe2'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'reply_label'
+                            position: '9'
                         }
                     },
                     {
@@ -2649,6 +2870,28 @@ declare global {
                         key: {
                             name: 'x_2363005_spp_field_action'
                             element: 'visible'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '781c49d7d22548daa81827def664f162'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'ask_reply'
+                            position: '8'
                         }
                     },
                     {
@@ -3059,6 +3302,15 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: '9263813fcc584ad6aeb23ac507cea319'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_required'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: '92becf0a25394176a8455033a334672d'
                         key: {
                             name: 'x_2363005_spp_field_action'
@@ -3276,11 +3528,33 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_policy_action'
+                        id: '9b1657e9479d4f2bb506ebdbd0241ab1'
+                        key: {
+                            ui_policy: {
+                                id: '728f0356ea79421982467274c24e6ccb'
+                                key: {
+                                    table: 'x_2363005_spp_rule'
+                                    short_description: 'Popup Rule: typed reply'
+                                }
+                            }
+                            field: 'reply_required'
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: '9bdad8c4349349a09c69decce6203663'
                         key: {
                             name: 'x_2363005_spp_field_action'
                             element: 'mandatory'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '9d7de365d59e4068a44b01402a2ca655'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_text'
                         }
                     },
                     {
@@ -3303,6 +3577,28 @@ declare global {
                             }
                             element: '.begin_split'
                             position: '0'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: '9e96912876ad42c5bf9286b8bd02002c'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'afc5b7ea213f49448e09710e5e10b312'
+                            position: '14'
                         }
                     },
                     {
@@ -3403,6 +3699,19 @@ declare global {
                         id: 'a4a08ea4154e401a9035226f16c40601'
                         key: {
                             name: 'x_2363005_spp_button'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'a65fefba29694ed3b611bd3074f45d7b'
+                        key: {
+                            sys_security_acl: '6ae6b07afe3e4ae1aef52a6117367541'
+                            sys_user_role: {
+                                id: '319de84411354ec8aa0d55f1ee5c7bcf'
+                                key: {
+                                    name: 'x_2363005_spp.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -3578,6 +3887,19 @@ declare global {
                             name: 'x_2363005_spp_rule'
                             element: 'applies_to'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_security_acl_role'
+                        id: 'adec560a447a4f8292cf7f0ef490d9b9'
+                        key: {
+                            sys_security_acl: 'bcdc1b0bc20046f9b55210aa88a3a6a2'
+                            sys_user_role: {
+                                id: '319de84411354ec8aa0d55f1ee5c7bcf'
+                                key: {
+                                    name: 'x_2363005_spp.admin'
+                                }
+                            }
                         }
                     },
                     {
@@ -4037,6 +4359,20 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_policy_action'
+                        id: 'c3399c51a4404fd29062dc58ddf46509'
+                        key: {
+                            ui_policy: {
+                                id: '728f0356ea79421982467274c24e6ccb'
+                                key: {
+                                    table: 'x_2363005_spp_rule'
+                                    short_description: 'Popup Rule: typed reply'
+                                }
+                            }
+                            field: 'reply_text'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: 'c41a6468181f441ead95961e951c9cb8'
                         key: {
@@ -4119,6 +4455,29 @@ declare global {
                                     sys_domain: 'global'
                                 }
                             }
+                        }
+                    },
+                    {
+                        table: 'sys_ui_policy_action'
+                        id: 'c699588b1f3c4c1d8deef8ec6c063033'
+                        key: {
+                            ui_policy: {
+                                id: '1ebfa1470053417a980fba5fec28edce'
+                                key: {
+                                    table: 'x_2363005_spp_rule'
+                                    short_description: 'Popup Rule: save the reply in a variable'
+                                }
+                            }
+                            field: 'reply_variable'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'c77b3ff922104db7bf4b1c7fb25d8378'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_label'
+                            language: 'en'
                         }
                     },
                     {
@@ -4226,6 +4585,15 @@ declare global {
                         key: {
                             table: 'x_2363005_spp_button'
                             short_description: 'Popup Rule Button: URL'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'd16dfc0f2c824e689528575c7b3cbbcd'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'ask_reply'
+                            language: 'en'
                         }
                     },
                     {
@@ -4472,6 +4840,14 @@ declare global {
                     },
                     {
                         table: 'sys_dictionary'
+                        id: 'e44ebbf5c1af421ba7a993085cc7cbba'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'ask_reply'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
                         id: 'e49677f2294a4f4582fc4b15c9b52b09'
                         key: {
                             name: 'x_2363005_spp_button'
@@ -4577,6 +4953,14 @@ declare global {
                             }
                             element: 'table'
                             position: '4'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'e944621d4e854fa48c3008d0c50ca433'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_label'
                         }
                     },
                     {
@@ -4756,6 +5140,15 @@ declare global {
                     },
                     {
                         table: 'sys_documentation'
+                        id: 'f226ba9064874c09a6c3eb6fc9103ef3'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_text'
+                            language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
                         id: 'f29958296af04ef9863e4f242ea37ffa'
                         key: {
                             name: 'x_2363005_spp_rule'
@@ -4843,6 +5236,28 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_policy_action'
+                        id: 'f93788f212d64cd09fd123d0433806e2'
+                        key: {
+                            ui_policy: {
+                                id: '05a097205e25475f89281f4ccd2b2395'
+                                key: {
+                                    table: 'x_2363005_spp_rule'
+                                    short_description: 'Popup Rule: save the reply in a field'
+                                }
+                            }
+                            field: 'reply_field'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'fa702df0b035413aa9a435e86f356143'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'reply_required'
+                        }
+                    },
+                    {
                         table: 'sys_choice'
                         id: 'fa758f708c33457aad5e2fd4e2bbd1c8'
                         key: {
@@ -4910,6 +5325,28 @@ declare global {
                             element: 'NULL'
                             relationship: 'NULL'
                             parent: 'NULL'
+                        }
+                    },
+                    {
+                        table: 'sys_ui_element'
+                        id: 'ff40e5724fb24fab9f3af98b3aa78207'
+                        key: {
+                            sys_ui_section: {
+                                id: '750f5e0961cb43848de0a33a8ce93a79'
+                                key: {
+                                    name: 'x_2363005_spp_rule'
+                                    caption: 'Pop-up'
+                                    view: {
+                                        id: 'Default view'
+                                        key: {
+                                            name: 'NULL'
+                                        }
+                                    }
+                                    sys_domain: 'global'
+                                }
+                            }
+                            element: 'reply_required'
+                            position: '10'
                         }
                     },
                     {

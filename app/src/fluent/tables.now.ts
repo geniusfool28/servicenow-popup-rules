@@ -156,6 +156,24 @@ export const x_2363005_spp_rule = Table({
             dropdown: 'dropdown_without_none',
         }),
         allow_dismiss: BooleanColumn({ label: 'Allow closing with X or Esc', default: false }),
+        ask_reply: BooleanColumn({
+            label: 'Ask for a typed reply',
+            default: false,
+            hint: 'Adds a text box to the pop-up, for example to ask for a reason',
+        }),
+        reply_label: StringColumn({ label: 'Question', maxLength: 200, hint: 'Shown above the text box. Can use the same placeholders as the message.' }),
+        reply_required: BooleanColumn({ label: 'Reply is mandatory', default: true }),
+        reply_field: FieldNameColumn({
+            label: 'Save the reply in',
+            dependent: 'table',
+            hint: 'The field must be on the form. Work notes and comments are added to, other fields are replaced.',
+        }),
+        reply_variable: StringColumn({ label: 'Save the reply in (variable name)', maxLength: 100 }),
+        reply_text: StringColumn({
+            label: 'Text to save',
+            maxLength: 1000,
+            hint: '{reply} is what the user typed, for example "Urgency lowered: {reply}". Leave empty to save only the reply.',
+        }),
 
         advanced: BooleanColumn({ label: 'Advanced', default: false }),
         before_show_script: ScriptColumn({ label: 'Before show script', default: BEFORE_SHOW_SCRIPT, maxLength: 8000 }),

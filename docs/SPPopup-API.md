@@ -72,6 +72,7 @@ Every method returns a promise that **always resolves** (it never rejects), so y
 | `open(opts)` | anything | the full-control version all of the above use |
 | `confirmSubmit(g_form, message, opts)` | Cancel, OK | `return SPPopup.confirmSubmit(g_form, 'Submit?')` in `onSubmit` |
 | `runRule(rule, ctx)` | from the rule | Used by the client scripts that the [SPPopup Rules app](../app/README.md) generates; you don't call it yourself |
+| `previewRule(rule, sample, onAnswer)` | from the rule | Shows a rule with sample values and changes nothing; used by the app's Preview button |
 
 ## Options (`opts`)
 
@@ -81,7 +82,7 @@ Every method returns a promise that **always resolves** (it never rejects), so y
 | `title` | depends on type | Supports `{placeholders}` |
 | `message` | | Text; `\n` becomes a new line; supports `{placeholders}` |
 | `data` | | `{ name: 'Ana' }` fills `{name}` in title and message |
-| `html` | `false` | `true` = message is HTML (spModal sanitizes it: use classes, not inline `style=`). `{placeholder}` values from `data` are still shown as text |
+| `html` | `false` | `true` = message is HTML. Scripts, `onclick` and similar attributes, `javascript:` links, embedded pages and form fields are removed everywhere. In Service Portal spModal also removes inline `style=`: use classes. `{placeholder}` values from `data` are still shown as text |
 | `icon` | per type | Any Font Awesome class, e.g. `'fa-rocket'`, or `false` for none |
 | `buttons` | `[OK]` | See button definition below |
 | `actions` | | `{ buttonValue: function (result) {} }`: actions mapped by button value |

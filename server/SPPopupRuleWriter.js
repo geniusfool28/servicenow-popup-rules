@@ -5,7 +5,8 @@
  * The platform does not let a scoped app create records in sys_script_client or
  * catalog_script_client, so the app hands the work to this small global helper.
  *
- * It only writes client scripts named "SPPopup Rule: ..." whose script starts with the app's generated header.
+ * It only writes client scripts named "SPPopup Rule: ..." whose script starts with the app's generated header,
+ * and a rule can only change or delete its own script.
  * Accessible from: All application scopes. Not client callable. Only works for users who may edit Popup Rules
  * (admin or x_2363005_spp.admin), so other apps can't use it to get around the platform's restriction.
  */
@@ -33,6 +34,18 @@ SPPopupRuleWriter.prototype = {
         return this._mayEdit() && !!this.TABLES[table];
     },
 
+    // The rule a generated script belongs to (its header names it), or ''
+    _ruleOf: function (script) {
+        var m = String(script || '').match(/Rule: x_2363005_spp_rule\.do\?sys_id=([0-9a-f]{32})/);
+        return m ? m[1] : '';
+    },
+
+    // Is this record a script we generated for that rule?
+    _isOwn: function (gr, ruleId) {
+        return String(gr.getValue('name') || '').indexOf(this.PREFIX) === 0 && !!ruleId &&
+            this._ruleOf(gr.getValue('script')) === String(ruleId);
+    },
+
     /** Create or update a generated script. Returns its sys_id, or '' when refused. */
     upsert: function (table, sysId, values) {
         if (!this._allowed(table) || !values || String(values.name || '').indexOf(this.PREFIX) !== 0 ||
@@ -41,8 +54,10 @@ SPPopupRuleWriter.prototype = {
         }
         var gr = new GlideRecord(table);
         var exists = !!sysId && gr.get(sysId);
-        if (exists && String(gr.getValue('name') || '').indexOf(this.PREFIX) !== 0) {
-            exists = false; // never touch a script that is not ours
+        if (exists && !this._isOwn(gr, this._ruleOf(values.script))) {
+            // Never touch a script that is not ours. A copied rule still points to the script of the
+            // original rule: it gets a script of its own.
+            exists = false;
         }
         if (!exists) {
             gr = new GlideRecord(table);
@@ -57,13 +72,13 @@ SPPopupRuleWriter.prototype = {
         return id ? String(id) : '';
     },
 
-    /** Delete a generated script. */
-    remove: function (table, sysId) {
+    /** Delete the script that was generated for the rule ruleId. */
+    remove: function (table, sysId, ruleId) {
         if (!this._allowed(table) || !sysId) {
             return false;
         }
         var gr = new GlideRecord(table);
-        if (gr.get(sysId) && String(gr.getValue('name') || '').indexOf(this.PREFIX) === 0) {
+        if (gr.get(sysId) && this._isOwn(gr, ruleId)) {
             return gr.deleteRecord();
         }
         return false;

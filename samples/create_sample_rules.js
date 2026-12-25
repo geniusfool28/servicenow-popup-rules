@@ -1,7 +1,7 @@
 /**
  * Creates the three sample Popup Rules shown in the README screenshots.
  * Run in System Definition > Scripts - Background with the scope set to "SPPopup Rules" (x_2363005_spp).
- * Safe to run again: existing samples with the same name are replaced.
+ * Safe to run again: samples made by this script are replaced, your own rules with the same name are kept.
  *
  * 1. Major incident warning  (incident, onChange Impact, classic UI + workspaces)
  * 2. Unassigned P1 check     (incident, onSubmit, classic UI + workspaces)
@@ -11,6 +11,7 @@
     function rule(v) {
         var old = new GlideRecord('x_2363005_spp_rule');
         old.addQuery('name', v.name);
+        old.addQuery('description', 'STARTSWITH', 'Sample: ');
         old.query();
         while (old.next()) { old.deleteRecord(); }
         var r = new GlideRecord('x_2363005_spp_rule');

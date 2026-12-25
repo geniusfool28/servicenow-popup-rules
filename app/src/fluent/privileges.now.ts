@@ -148,3 +148,21 @@ CrossScopePrivilege({
     targetScope: 'global',
     targetType: 'scriptable',
 })
+
+CrossScopePrivilege({
+    $id: Now.ID['priv-api-roles'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'Glide API: user roles and groups',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})
+
+CrossScopePrivilege({
+    $id: Now.ID['priv-api-tables'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'Glide API: table metadata',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})

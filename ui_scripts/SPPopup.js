@@ -128,6 +128,34 @@
     });
   }
 
+  // Message HTML can hold values typed by users, for example <a href="{link}">. Escaping them is not enough
+  // there, so everything that could run code is removed. (spModal does the same in Service Portal.)
+  var UNSAFE_TAGS = 'script,style,iframe,frame,object,embed,applet,base,link,meta,svg,math,template,noscript,' +
+    'form,input,button,textarea,select,xmp,noembed,noframes,plaintext';
+  var URL_ATTRIBUTES = /^(href|src|srcset|action|formaction|xlink:href|poster|background|data|ping)$/i;
+
+  // javascript: and friends, also when written with tabs, line breaks or spaces in between
+  function isCodeUrl(url) {
+    return /^(javascript|data|vbscript):/i.test(String(url).replace(/[\u0000-\u0020]/g, ''));
+  }
+
+  function cleanHtml(html) {
+    if (!window.DOMParser) { return escapeHtml(html); }
+    var body = new window.DOMParser().parseFromString('<!DOCTYPE html><body>' + html, 'text/html').body; // nothing runs in here
+    Array.prototype.forEach.call(body.querySelectorAll(UNSAFE_TAGS), function (el) {
+      if (el.parentNode) { el.parentNode.removeChild(el); }
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('*'), function (el) {
+      Array.prototype.slice.call(el.attributes).forEach(function (a) {
+        var image = el.nodeName === 'IMG' && a.name === 'src' && /^\s*data:image\//i.test(a.value);
+        if (/^on/i.test(a.name) || a.name === 'srcdoc' || (URL_ATTRIBUTES.test(a.name) && isCodeUrl(a.value) && !image)) {
+          el.removeAttribute(a.name);
+        }
+      });
+    });
+    return body.innerHTML;
+  }
+
   /* ---------------------------------------------------------------- */
   /* Look and feel                                                     */
   /* ---------------------------------------------------------------- */
@@ -271,10 +299,11 @@
   function buildMessage(type, message, opts, ui, title) {
     var t = TYPES[type] || TYPES.info;
     // html:true lets you pass your own HTML. The {placeholder} values are still escaped, because they
-    // often hold text typed by users. Without html:true everything is escaped and \n becomes <br/>.
+    // often hold text typed by users, and code (scripts, onclick, javascript: links) is removed.
+    // Without html:true everything is escaped and \n becomes <br/>.
     var text = fillTemplate(message, opts.html ? escapeAll(opts.data) : opts.data);
     // Note: spModal sanitizes HTML, so use classes (not inline style="...") for styling.
-    var body = opts.html ? text : escapeHtml(text).replace(/\n/g, '<br/>');
+    var body = opts.html ? cleanHtml(text) : escapeHtml(text).replace(/\n/g, '<br/>');
     var icon;
     if (opts.icon === false) {
       icon = '';
@@ -468,6 +497,8 @@
       // line the input up with the text column (badge 48px + margins 8px + gap 16px)
       '.spp:not(.spp-no-icon)+.spp-input-wrap,.spp:not(.spp-no-icon)+.sppo-input-wrap{margin-left:72px}',
       '.modal-content:has(.spp:not(.spp-no-icon)) .modal-body input.form-control{margin-left:72px;width:calc(100% - 72px)}',
+      '.spp-classic textarea.spp-input,textarea.sppo-input{height:auto;min-height:92px;resize:vertical}',
+      '.spp-input-label{display:block;margin:16px 0 -8px;font:600 14px/20px var(--spp-font);color:var(--spp-fg);text-align:left}',
       '.spp-input-error,.sppo-error{display:none;color:#dc2626;font-size:13px;margin-top:6px}',
       '.spp-invalid .spp-input-error,.sppo-invalid .sppo-error{display:block}',
       '.spp-invalid .spp-input,.sppo-invalid .sppo-input{border-color:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.12)}',
@@ -577,6 +608,14 @@
     });
   }
 
+  // The text box of a prompt: one line, or a larger box with its own label (m.input.multiline / label)
+  function inputBox(m, id, cls) {
+    var name = escapeHtml(m.input.label || m.title);
+    var attrs = ' id="' + id + '_in" class="' + cls + '" aria-label="' + name + '"' + (m.input.required ? ' aria-required="true"' : '');
+    return (m.input.label ? '<label class="spp-input-label" for="' + id + '_in">' + name + (m.input.required ? ' *' : '') + '</label>' : '') +
+      (m.input.multiline ? '<textarea rows="3"' + attrs + '></textarea>' : '<input type="text"' + attrs + '/>');
+  }
+
   // Classic UI: GlideModal with our own body and footer
   var modalSeq = 0;
   function renderClassic(m) {
@@ -613,8 +652,8 @@
                escapeHtml(b.label) + '</button>';
       }).join('');
       var inputHtml = m.input ?
-        '<div class="spp-input-wrap"><input type="text" class="form-control spp-input" aria-label="' +
-        escapeHtml(m.title) + '"/><div class="spp-input-error">Please enter a value.</div></div>' : '';
+        '<div class="spp-input-wrap">' + inputBox(m, id, 'form-control spp-input') +
+        '<div class="spp-input-error" role="alert">Please enter a value.</div></div>' : '';
       gm.renderWithContent('<div class="spp-classic" id="' + id + '_c">' + m.html + inputHtml +
                            '<div class="spp-footer">' + buttonsHtml + '</div></div>');
 
@@ -654,7 +693,7 @@
         });
         if (input) {
           input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') { e.preventDefault(); click(primaryIndex()); }
+            if (e.key === 'Enter' && (!m.input.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); click(primaryIndex()); }
           });
           input.addEventListener('input', function () { input.parentNode.classList.remove('spp-invalid'); });
           input.focus();
@@ -685,8 +724,8 @@
         ' aria-label="' + escapeHtml(m.title) + '">' +
           (m.allowDismiss ? '<button type="button" class="sppo-close" aria-label="Close">&times;</button>' : '') +
           '<div class="sppo-content">' + m.html +
-            (m.input ? '<div class="sppo-input-wrap"><input type="text" class="sppo-input" aria-label="' + escapeHtml(m.title) +
-                       '"/><div class="sppo-error">Please enter a value.</div></div>' : '') +
+            (m.input ? '<div class="sppo-input-wrap">' + inputBox(m, id, 'sppo-input') +
+                       '<div class="sppo-error" role="alert">Please enter a value.</div></div>' : '') +
           '</div>' +
           '<div class="sppo-footer">' + m.buttons.map(function (b, i) {
             return '<button type="button" class="sppo-btn sppo-btn-' + escapeHtml(b.style) + '" data-spp-i="' + i + '">' +
@@ -735,7 +774,7 @@
           return;
         }
         if (e.key === 'Tab') {
-          var f = dialog.querySelectorAll('button, input');
+          var f = dialog.querySelectorAll('a[href], button, input, textarea');
           if (!f.length) { return; }
           var first = f[0], last = f[f.length - 1];
           if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -755,7 +794,7 @@
       });
       if (input) {
         input.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter') { e.preventDefault(); click(primaryIndex()); }
+          if (e.key === 'Enter' && (!m.input.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); click(primaryIndex()); }
         });
         input.addEventListener('input', function () { input.parentNode.classList.remove('sppo-invalid'); });
         input.focus();
@@ -793,7 +832,7 @@
    *   title       header text (default depends on type)
    *   message     body text; supports {placeholders} filled from opts.data
    *   data        values for {placeholders}; always shown as text, never as HTML
-   *   html        true = message is HTML (sanitized by spModal in Service Portal)
+   *   html        true = message is HTML; scripts, event handlers and form fields are removed
    *   icon        Font Awesome class to override the icon (portal), or false for none
    *   classicIcon ServiceNow icon class to override the icon in the classic UI (e.g. 'icon-star')
    *   buttons     array of button definitions (see normalizeButtons)
@@ -811,6 +850,9 @@
     injectCss();
 
     var ui = detectUI();
+    // spModal can't say which button was clicked when it has a text box: use our own overlay for those
+    var inPortal = ui === 'sp';
+    if (inPortal && opts._input && opts._input.multiline) { ui = 'overlay'; }
     var title = fillTemplate(opts.title || TYPES[type].title, opts.data);
     var model = {
       type: type,
@@ -836,6 +878,10 @@
       });
       if (out.dismissed) { result.cancelled = true; result.confirmed = false; }
       runAction(b, result, opts);
+      if (inPortal && ui !== 'sp') {
+        // The overlay runs outside Angular: let the portal notice what the action changed on the form
+        safe(function () { spInjector().get('$rootScope').$evalAsync(); }, 'portal refresh');
+      }
       return result;
     });
   }
@@ -906,6 +952,7 @@
   //   sendFields [..], popup { type, title, message, size, allowDismiss },
   //   fieldActions [{ field, mandatory, readOnly, visible ('true'|'false'|'ignore'), clear, value }],
   //   buttons [{ label, style, action, field, value, url, newTab, script(g_form, SPPopup, result, ctx) }],
+  //   reply { label, required, field, text, append } = ask for a typed reply and save it in a field,
   //   condition(g_form, ctx) -> boolean, beforeShow(g_form, popup, ctx) -> false to skip
   var RULE_STATE = { shown: {}, confirmed: {}, reverted: {}, latest: {}, pending: {} }; // all per rule and form
   var CONFIRM_MS = 15000; // a confirmed onSubmit rule lets the next submits of that form through for this long
@@ -1043,7 +1090,7 @@
   function openUrl(b) {
     var url = String(b.url || '');
     // Links only: javascript: and data: URLs would run code (that is what "Run a script" is for)
-    if (!url || /^(javascript|data|vbscript):/i.test(url.replace(/[\u0000-\u0020]/g, ''))) { return; }
+    if (!url || isCodeUrl(url)) { return; }
     safe(function () {
       // noopener: the opened site must not be able to redirect the ServiceNow tab
       if (b.newTab) { window.open(url, '_blank', 'noopener'); } else { window.open(url, '_self'); }
@@ -1054,7 +1101,11 @@
     var g_form = ctx.g_form;
     var f = b.field;
     switch (b.action) {
-      case 'set_value':     safe(function () { g_form.setValue(f, b.value || ''); }, 'set_value'); break;
+      case 'set_value':
+        safe(function () {
+          g_form.setValue(f, rule.reply ? fillTemplate(b.value || '', { reply: replyOf(result) }) : b.value || '');
+        }, 'set_value');
+        break;
       case 'clear_value':   safe(function () { g_form.clearValue(f); }, 'clear_value'); break;
       case 'revert_value':
         if (ctx.event === 'onChange' && rule.field) {
@@ -1087,8 +1138,28 @@
     }
   }
 
+  /* --- typed replies ---------------------------------------------- */
+  function replyOf(result) { return String(result && result.value || '').trim(); }
+
+  // Buttons that take the user back don't need a reply and don't save one
+  function skipsReply(b) { return b.action === 'cancel_submit' || b.action === 'revert_value'; }
+
+  // Put the reply in its field. False when that field is not on the form (the reply would be lost).
+  function saveReply(reply, g_form, text) {
+    var f = reply.field;
+    if (!f) { return true; }
+    var there = safe(function () { return typeof g_form.hasField === 'function' ? g_form.hasField(f) : true; }, 'hasField');
+    if (there === false) { return false; }
+    // Work notes and comments: keep what the user has already typed there
+    var before = reply.append ? getValue(g_form, f) : '';
+    if (before.slice(-text.length) === text) { return true; } // the last save was stopped: the reply is still there
+    safe(function () { g_form.setValue(f, before ? before + '\n' + text : text); }, 'save reply');
+    return true;
+  }
+
   function showRulePopup(rule, ctx, serverPopup) {
     var g_form = ctx.g_form;
+    var reply = rule.reply || null;
     var p = extend({}, rule.popup || {}, serverPopup || {});
     var field = rule.field || '';
     var value = ctx.event === 'onChange' ? (ctx.newValue === undefined || ctx.newValue === null ? '' : String(ctx.newValue)) :
@@ -1102,6 +1173,8 @@
       buttons: (rule.buttons && rule.buttons.length ? rule.buttons :
         (ctx.event === 'onSubmit' ?
           [{ label: 'Cancel', style: 'default', action: 'cancel_submit' }, { label: 'Continue', style: 'primary', action: 'submit' }] :
+          reply && ctx.event === 'onChange' ?
+          [{ label: 'Undo', style: 'default', action: 'revert_value' }, { label: 'Save', style: 'primary', action: 'none' }] :
           [{ label: 'OK', style: 'primary', action: 'none' }])).slice(),
       data: extend({ value: value, label: field ? choiceLabel(g_form, field, value) : value, field: field,
         oldValue: ctx.oldValue === undefined || ctx.oldValue === null ? '' : String(ctx.oldValue) }, p.data || {})
@@ -1122,7 +1195,24 @@
         return '{' + key + '}';
       });
     }
-    markShown(rule, g_form);
+    // The saved text can use the same placeholders, plus {reply}. It goes into a field, so it is plain text.
+    function replyText(typed) {
+      var template = fields(reply.text || '{reply}');
+      return fillTemplate(template, extend({}, data, { reply: typed }));
+    }
+    function answer(b, result) {
+      if (rule.preview) { rule.preview(b, result, reply && !skipsReply(b) ? replyText(replyOf(result)) : ''); return; }
+      if (reply && !skipsReply(b) && replyOf(result) && !saveReply(reply, g_form, replyText(replyOf(result)))) {
+        // Tell the user instead of losing the text. Saving again goes through, so a wrong setup never locks a form.
+        safe(function () {
+          g_form.addErrorMessage('Your reply was not saved, because the field "' + reply.field + '" is not on this form.' +
+            (ctx.event === 'onSubmit' ? ' Save again to continue without it.' : ''));
+        }, 'addErrorMessage');
+        if (b.action === 'submit') { confirmRule(rule, g_form); return; }
+      }
+      doButton(rule, ctx, b, result);
+    }
+    if (!rule.preview) { markShown(rule, g_form); }
     open({
       type: popup.type,
       title: fields(popup.title),
@@ -1136,10 +1226,11 @@
           label: b.label || 'OK',
           value: 'b' + i,
           style: b.style || 'default',
-          cancel: b.action === 'cancel_submit',
-          action: function (result) { doButton(rule, ctx, b, result); }
+          cancel: b.action === 'cancel_submit' || (!!reply && skipsReply(b)),
+          action: function (result) { answer(b, result); }
         };
-      })
+      }),
+      _input: reply ? { value: '', required: !!reply.required, multiline: true, label: fillTemplate(fields(reply.label), data) } : null
     });
     return true;
   }
@@ -1158,6 +1249,28 @@
       if (!ok) { done(false); return; }
     }
     serverCheck(rule, ctx, function (r) { done(r.match, r.popup); });
+  }
+
+  /**
+   * Show a Popup Rule without a form behind it: nothing is changed and its scripts don't run.
+   * sample: { value, label, oldValue, fields: { name: 'text for ${name}' } }
+   * onAnswer(button, result, savedReplyText) is called when a button is clicked.
+   */
+  function previewRule(rule, sample, onAnswer) {
+    sample = sample || {};
+    var fieldText = sample.fields || {};
+    var copy = extend({}, rule, { beforeShow: null, condition: null });
+    copy.preview = typeof onAnswer === 'function' ? onAnswer : function () {};
+    var value = sample.value === undefined ? '' : String(sample.value);
+    var fakeForm = {
+      getTableName: function () { return ''; },
+      getUniqueValue: function () { return ''; },
+      getValue: function (f) { return f === rule.field ? value : ''; },
+      getDisplayBox: function (f) { return { value: fieldText[f] || '[' + f + ']' }; },
+      getOption: function () { return { text: sample.label || value }; }
+    };
+    showRulePopup(copy, { g_form: fakeForm, event: rule.event || 'onChange', newValue: value,
+      oldValue: sample.oldValue === undefined ? '' : sample.oldValue }, null);
   }
 
   /**
@@ -1226,6 +1339,9 @@
 
     /** Runs a Popup Rule (used by the client scripts that the SPPopup Rules app generates). */
     runRule: runRule,
+
+    /** Shows a Popup Rule with sample values and changes nothing (the Preview button of the app). */
+    previewRule: previewRule,
 
     /** 'sp' (Service Portal), 'classic' (UI16), 'workspace', 'overlay' or 'basic' (plain browser dialogs). */
     ui: detectUI,

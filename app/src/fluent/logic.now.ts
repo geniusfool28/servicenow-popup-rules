@@ -1,4 +1,4 @@
-import { ScriptInclude, BusinessRule, Acl, ApplicationMenu, Record } from '@servicenow/sdk/core'
+import { ScriptInclude, BusinessRule, Acl, ApplicationMenu, Record, UiAction, UiPage, ClientScript } from '@servicenow/sdk/core'
 import { spp_admin } from './roles.now'
 
 /* ------------------------------------------------------------------ */
@@ -31,6 +31,100 @@ Acl({
     description: 'Lets signed-in users evaluate Popup Rules from their forms',
 })
 
+ScriptInclude({
+    $id: Now.ID['PopupRuleTemplates'],
+    name: 'PopupRuleTemplates',
+    script: Now.include('../scripts/PopupRuleTemplates.js'),
+    description: 'The ready-made Popup Rules behind "New from Template"',
+    accessibleFrom: 'package_private',
+})
+
+ScriptInclude({
+    $id: Now.ID['PopupRuleAdmin'],
+    name: 'PopupRuleAdmin',
+    script: Now.include('../scripts/PopupRuleAdmin.js'),
+    description: 'Preview and templates for people who edit Popup Rules (GlideAjax)',
+    clientCallable: true,
+    accessibleFrom: 'public',
+})
+
+Acl({
+    $id: Now.ID['PopupRuleAdmin-execute'],
+    type: 'client_callable_script_include',
+    operation: 'execute',
+    name: 'x_2363005_spp.PopupRuleAdmin',
+    roles: [spp_admin],
+    adminOverrides: true,
+    description: 'Only people who edit Popup Rules',
+})
+
+/* ------------------------------------------------------------------ */
+/* Preview and templates                                               */
+/* ------------------------------------------------------------------ */
+UiAction({
+    $id: Now.ID['rule-preview'],
+    name: 'Preview',
+    actionName: 'spp_preview',
+    table: 'x_2363005_spp_rule',
+    hint: 'Show the pop-up as it is on the form now. Nothing is saved or changed.',
+    order: 50,
+    active: true,
+    showInsert: true,
+    showUpdate: true,
+    // Both "list compatible" flags off: with only one of them on, the classic form hides the button
+    client: { isClient: true, isUi11Compatible: false, isUi16Compatible: false, onClick: 'sppPreviewRule()' },
+    isolateScript: false,
+    form: { showButton: true },
+    script: Now.include('../client/preview-rule.js'),
+})
+
+ClientScript({
+    $id: Now.ID['rule-inactive-note'],
+    name: 'Popup Rule: not active yet',
+    table: 'x_2363005_spp_rule',
+    type: 'onLoad',
+    uiType: 'all',
+    global: true,
+    active: true,
+    script: `function onLoad() {
+    if (!g_form.isNewRecord() && g_form.getValue('active') === 'false') {
+        g_form.addInfoMessage('This rule is not active, so nobody sees the pop-up. Click Preview to check it. To turn it on, select Active and click Update.');
+    }
+}`,
+})
+
+UiAction({
+    $id: Now.ID['rule-from-template'],
+    name: 'New from Template',
+    actionName: 'spp_from_template',
+    table: 'x_2363005_spp_rule',
+    hint: 'Start from a ready-made pop-up',
+    order: 50,
+    active: true,
+    roles: [spp_admin],
+    list: { showBannerButton: true },
+    script: "action.setRedirectURL('x_2363005_spp_templates.do');",
+})
+
+UiPage({
+    $id: Now.ID['templates-page'],
+    endpoint: 'x_2363005_spp_templates.do',
+    category: 'general',
+    description: 'Popup Rules: pick a template',
+    html: Now.include('../client/templates.jelly.xml'),
+    clientScript: Now.include('../client/templates.js'),
+})
+
+Acl({
+    $id: Now.ID['templates-page-read'],
+    type: 'ui_page',
+    operation: 'read',
+    name: 'x_2363005_spp_templates',
+    roles: [spp_admin],
+    adminOverrides: true,
+    description: 'Only people who edit Popup Rules',
+})
+
 /* ------------------------------------------------------------------ */
 /* Business rules                                                      */
 /* ------------------------------------------------------------------ */
@@ -50,6 +144,10 @@ BusinessRule({
         return;
     }
     gen.copyToChildren(current);
+    if (gen.replyIsLost(current)) {
+        gs.addInfoMessage('This rule asks for a reply but does not save it yet. Choose a field in "Save the reply in", ' +
+            'or use {reply} in the value of a "Set field value" button.');
+    }
 })(current, previous);`,
 })
 
@@ -177,6 +275,20 @@ Record({
         name: 'x_2363005_spp_rule',
         link_type: 'NEW',
         order: 200,
+        active: true,
+        roles: [spp_admin],
+    },
+})
+
+Record({
+    $id: Now.ID['module-template'],
+    table: 'sys_app_module',
+    data: {
+        title: 'New from Template',
+        application: menu,
+        link_type: 'DIRECT',
+        query: 'x_2363005_spp_templates.do',
+        order: 250,
         active: true,
         roles: [spp_admin],
     },

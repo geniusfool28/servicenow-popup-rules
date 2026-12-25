@@ -82,11 +82,17 @@ Form({
                     layout: 'one-column',
                     elements: [
                         { field: 'message', type: 'table_field' },
+                        { field: 'ask_reply', type: 'table_field' },
+                        { field: 'reply_label', type: 'table_field' },
+                        { field: 'reply_required', type: 'table_field' },
+                        { field: 'reply_field', type: 'table_field' },
+                        { field: 'reply_variable', type: 'table_field' },
+                        { field: 'reply_text', type: 'table_field' },
                         {
                             type: 'annotation',
                             annotationId: Now.ID['rule-buttons-note'],
                             text:
-                                'Add the buttons in the Popup Rule Buttons list below. With no buttons the pop-up shows OK (onSubmit rules show Cancel and Continue). Field Actions work like UI policy actions: they run when the conditions are true and are undone when they are false (Reverse if false).',
+                                'Add the buttons in the Popup Rule Buttons list below. With no buttons the pop-up shows OK (onSubmit rules show Cancel and Continue). Click Preview at the top of the form to see the pop-up without saving. Field Actions work like UI policy actions: they run when the conditions are true and are undone when they are false (Reverse if false).',
                             isPlainText: true,
                             annotationType: AnnotationType.Section_Plain_Text,
                         },
@@ -302,6 +308,43 @@ UiPolicy({
     reverseIfFalse: true,
     global: true,
     actions: [{ field: 'condition_script', visible: true }],
+})
+
+UiPolicy({
+    $id: Now.ID['rule-policy-reply'],
+    table: 'x_2363005_spp_rule',
+    shortDescription: 'Popup Rule: typed reply',
+    conditions: 'ask_reply=true',
+    onLoad: true,
+    reverseIfFalse: true,
+    global: true,
+    actions: [
+        { field: 'reply_label', visible: true },
+        { field: 'reply_required', visible: true },
+        { field: 'reply_text', visible: true },
+    ],
+})
+
+UiPolicy({
+    $id: Now.ID['rule-policy-reply-field'],
+    table: 'x_2363005_spp_rule',
+    shortDescription: 'Popup Rule: save the reply in a field',
+    conditions: 'ask_reply=true^applies_to=table',
+    onLoad: true,
+    reverseIfFalse: true,
+    global: true,
+    actions: [{ field: 'reply_field', visible: true }],
+})
+
+UiPolicy({
+    $id: Now.ID['rule-policy-reply-variable'],
+    table: 'x_2363005_spp_rule',
+    shortDescription: 'Popup Rule: save the reply in a variable',
+    conditions: 'ask_reply=true^applies_to=catalog_item',
+    onLoad: true,
+    reverseIfFalse: true,
+    global: true,
+    actions: [{ field: 'reply_variable', visible: true }],
 })
 
 UiPolicy({

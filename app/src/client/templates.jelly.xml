@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<j:jelly trim="false" xmlns:j="jelly:core" xmlns:g="glide" xmlns:j2="null" xmlns:g2="null">
+<style>
+.sppt { max-width: 1120px; margin: 0 auto; padding: 24px; }
+.sppt h1 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
+.sppt-intro { margin: 0 0 20px; font-size: 15px; }
+.sppt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.sppt-card { display: flex; flex-direction: column; padding: 18px; border: 1px solid #cfd5dc; border-top: 4px solid #2563eb; border-radius: 8px; background: #ffffff; color: #101828; }
+.sppt-card h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; color: #101828; }
+.sppt-where { font-size: 13px; color: #475467; margin: 0 0 10px; }
+.sppt-summary { font-size: 14px; line-height: 21px; margin: 0 0 16px; flex: 1 1 auto; }
+.sppt-actions { display: flex; gap: 8px; }
+.sppt-status { font-size: 15px; }
+</style>
+<div class="sppt">
+  <h1>New from Template</h1>
+  <p class="sppt-intro">Pick a ready-made pop-up. The new rule is not active until you turn it on, so you can change it first.</p>
+  <p class="sppt-status" id="sppt_status" role="status">Loading the templates...</p>
+  <div class="sppt-grid" id="sppt_grid"></div>
+</div>
+</j:jelly>
