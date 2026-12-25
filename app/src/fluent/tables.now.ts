@@ -60,6 +60,8 @@ export const x_2363005_spp_rule = Table({
     label: 'Popup Rule',
     display: 'name',
     audit: true,
+    // Rules are configuration: record them in update sets, together with the client scripts they generate
+    attributes: { update_synch: true },
     // Written out because update sets do not fill in the platform's defaults
     actions: { read: true, create: false, update: false, delete: false },
     allowWebServiceAccess: true,
@@ -189,6 +191,8 @@ export const x_2363005_spp_rule = Table({
             referenceTable: 'catalog_script_client',
             readOnly: true,
         }),
+        // Raised by "Rebuild all" to save a record that has not changed
+        revision: IntegerColumn({ label: 'Revision', readOnly: true }),
     },
 })
 
@@ -197,6 +201,8 @@ export const x_2363005_spp_button = Table({
     label: 'Popup Rule Button',
     display: 'label',
     audit: true,
+    // Rules are configuration: record them in update sets, together with the client scripts they generate
+    attributes: { update_synch: true },
     // Written out because update sets do not fill in the platform's defaults
     actions: { read: true, create: false, update: false, delete: false },
     allowWebServiceAccess: true,
@@ -256,6 +262,8 @@ export const x_2363005_spp_button = Table({
         url: StringColumn({ label: 'URL', maxLength: 1000 }),
         new_tab: BooleanColumn({ label: 'Open in a new tab', default: true }),
         script: ScriptColumn({ label: 'Script', default: BUTTON_SCRIPT, maxLength: 8000 }),
+        // Raised by "Rebuild all" to save a record that has not changed
+        revision: IntegerColumn({ label: 'Revision', readOnly: true }),
     },
 })
 
@@ -270,6 +278,8 @@ export const x_2363005_spp_field_action = Table({
     label: 'Popup Rule Field Action',
     display: 'field',
     audit: true,
+    // Rules are configuration: record them in update sets, together with the client scripts they generate
+    attributes: { update_synch: true },
     // Written out because update sets do not fill in the platform's defaults
     actions: { read: true, create: false, update: false, delete: false },
     allowWebServiceAccess: true,
@@ -290,5 +300,7 @@ export const x_2363005_spp_field_action = Table({
         visible: ChoiceColumn({ label: 'Visible', choices: STATE, default: 'ignore', dropdown: 'dropdown_without_none' }),
         clear_value: BooleanColumn({ label: 'Clear the value', default: false }),
         value: StringColumn({ label: 'Set value to', maxLength: 4000 }),
+        // Raised by "Rebuild all" to save a record that has not changed
+        revision: IntegerColumn({ label: 'Revision', readOnly: true }),
     },
 })

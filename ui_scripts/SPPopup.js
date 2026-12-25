@@ -618,6 +618,7 @@
 
   // Classic UI: GlideModal with our own body and footer
   var modalSeq = 0;
+  var openModals = []; // ids, the last one is on top
   function renderClassic(m) {
     return new Promise(function (resolve) {
       if (m.widget) {
@@ -636,7 +637,34 @@
         if (e.key === 'Escape' || e.keyCode === 27) { e.stopImmediatePropagation(); e.preventDefault(); }
       }
       if (!m.allowDismiss) { window.addEventListener('keydown', blockEsc, true); }
-      function cleanup() { window.removeEventListener('keydown', blockEsc, true); }
+
+      // Tab stays inside the pop-up, so the form behind it can't be used with the keyboard
+      function trapTab(e) {
+        if ((e.key !== 'Tab' && e.keyCode !== 9) || openModals[openModals.length - 1] !== id) { return; }
+        var box = document.getElementById(id + '_c');
+        if (!box) { return; }
+        var modal = box.closest('.modal') || box;
+        var active = document.activeElement;
+        var other = active && active.closest ? active.closest('.modal') : null;
+        if (other && other !== modal && !other.querySelector('.spp-classic')) { return; } // a dialog of ServiceNow on top of ours
+        var all = Array.prototype.filter.call(modal.querySelectorAll('a[href], button, input, select, textarea'), function (el) {
+          return !el.disabled && el.getClientRects().length > 0;
+        });
+        if (!all.length) { return; }
+        var at = all.indexOf(active);
+        var next = at === -1 ? (e.shiftKey ? all.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + all.length) % all.length;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        all[next].focus();
+      }
+      window.addEventListener('keydown', trapTab, true);
+      openModals.push(id);
+
+      function cleanup() {
+        window.removeEventListener('keydown', blockEsc, true);
+        window.removeEventListener('keydown', trapTab, true);
+        openModals = openModals.filter(function (x) { return x !== id; });
+      }
 
       var done = false;
       function finish(button, value) {
@@ -669,6 +697,8 @@
 
         var modalEl = box.closest ? box.closest('.modal') : null;
         if (modalEl && !m.allowDismiss) { modalEl.classList.add('spp-hide-close'); }
+        var dialogEl = box.closest ? box.closest('[role="dialog"]') : null;
+        if (dialogEl) { dialogEl.setAttribute('aria-modal', 'true'); }
 
         var input = box.querySelector('.spp-input');
         if (input) { input.value = m.input.value || ''; }
@@ -954,7 +984,7 @@
   //   buttons [{ label, style, action, field, value, url, newTab, script(g_form, SPPopup, result, ctx) }],
   //   reply { label, required, field, text, append } = ask for a typed reply and save it in a field,
   //   condition(g_form, ctx) -> boolean, beforeShow(g_form, popup, ctx) -> false to skip
-  var RULE_STATE = { shown: {}, confirmed: {}, reverted: {}, latest: {}, pending: {} }; // all per rule and form
+  var RULE_STATE = { shown: {}, confirmed: {}, reverted: {}, latest: {}, pending: {}, last: {} }; // all per rule and form
   var CONFIRM_MS = 15000; // a confirmed onSubmit rule lets the next submits of that form through for this long
   var REVERT_MS = 3000;   // how long to wait for the onChange that a revert causes
   var PENDING_MS = 10000; // ignore further submits for this long while the server is deciding
@@ -1273,6 +1303,16 @@
       oldValue: sample.oldValue === undefined ? '' : sample.oldValue }, null);
   }
 
+  // oldValue of a client script is the value the form was loaded or saved with, also after several changes.
+  // Remember the field's last value, so that {oldValue}, Undo and script conditions get the previous one.
+  function trackOldValue(key, ctx) {
+    function text(v) { return v === undefined || v === null ? '' : String(v); }
+    var now = text(ctx.newValue), base = text(ctx.oldValue), seen = RULE_STATE.last[key];
+    RULE_STATE.last[key] = { value: now, base: base };
+    // Another starting value: the record was loaded or saved again, or this form already gives the previous value
+    if (!ctx.isLoading && seen && seen.base === base && seen.value !== now) { ctx.oldValue = seen.value; }
+  }
+
   /**
    * Run a Popup Rule. Called by the client scripts the SPPopup Rules app generates.
    * For onSubmit it returns true (let the submit go on) or false (wait for the pop-up).
@@ -1287,6 +1327,7 @@
     var key = stateKey(rule, g_form);
     var isRevert = false;
     if (ctx.event === 'onChange') {
+      trackOldValue(key, ctx);
       if (ctx.isTemplate) { return true; }
       var rev = RULE_STATE.reverted[key];
       if (rev) {

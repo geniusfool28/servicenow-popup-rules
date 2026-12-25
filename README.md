@@ -35,6 +35,8 @@ All three are Popup Rules: no client script was written for them. [How they are 
 - **Typed replies**: ask for a reason or a comment, and save it in a field such as Work notes
 - **Preview**: see the pop-up from the form before you save it. Nothing is changed.
 - **Templates**: start from one of six ready-made pop-ups (**SPPopup Rules > New from Template**)
+- **Export / Import**: move rules to another instance with a file or an update set ([how](docs/moving-rules.md))
+- **Checks when you save**: typing mistakes in scripts, fields and tables that don't exist, empty pop-ups
 - **Advanced**: a before-show script (browser) and a server script (look up data, change the message, skip the pop-up)
 
 **The pop-ups**
@@ -64,9 +66,9 @@ Saving a rule writes a real client script (or catalog client script) named `SPPo
 
 You need the admin role. No Node.js, no scripts to paste.
 
-1. Download **`popup-rules-1.1.0.xml`** from the [latest release](https://github.com/geniusfool28/servicenow-popup-rules/releases/latest).
+1. Download **`popup-rules-1.1.1.xml`** from the [latest release](https://github.com/geniusfool28/servicenow-popup-rules/releases/latest).
 2. In ServiceNow, open **System Update Sets > Retrieved Update Sets** and click **Import Update Set from XML**. Choose the file and upload it.
-3. Open **Popup Rules 1.1.0** (the one without "- app"), click **Preview Update Set Batch**, then **Commit Update Set Batch**. It installs the app and the pop-up library together.
+3. Open **Popup Rules 1.1.1** (the one without "- app"), click **Preview Update Set Batch**, then **Commit Update Set Batch**. It installs the app and the pop-up library together.
 4. Hard refresh the browser (**Ctrl + Shift + R**, Mac: **Cmd + Shift + R**), then open **SPPopup Rules > Popup Rules** in the navigator. Browsers keep the old scripts otherwise.
 
 Try it on a developer or test instance first. Admins and users with the `x_2363005_spp.admin` role can create rules.
@@ -77,7 +79,9 @@ Try it on a developer or test instance first. Admins and users with the `x_23630
 
 **Samples from the screenshots** (optional): run [`samples/create_sample_rules.js`](samples/create_sample_rules.js) in Scripts - Background with the scope set to **x_2363005_spp**. The third sample needs the demo catalog item from [`install/install_from_github.js`](install/install_from_github.js) and is skipped without it.
 
-**Upgrading**: import the newer file the same way. Your rules stay. If you installed the library earlier with one of the scripts in `install/`, delete the UI Scripts `SPPopup` and `SPPopup_classic`, the JS include `SPPopup` and the Script Include `SPPopupRuleWriter` first, so you don't end up with two copies. Installing the file over an app that was installed with the SDK is not tested.
+**Upgrading**: import the newer file the same way. Your rules stay. Then open **SPPopup Rules > Export / Import** and click **Rebuild all** once: it repairs client scripts that 1.1.0 or older created in the wrong application. If you installed the library earlier with one of the scripts in `install/`, delete the UI Scripts `SPPopup` and `SPPopup_classic`, the JS include `SPPopup` and the Script Include `SPPopupRuleWriter` first, so you don't end up with two copies. Installing the file over an app that was installed with the SDK is not tested.
+
+**Uninstalling**: see [docs/uninstall.md](docs/uninstall.md). Deleting the app alone leaves its client scripts behind.
 
 <details>
 <summary>Install from source with the ServiceNow SDK</summary>
@@ -140,9 +144,9 @@ server/         SPPopupRuleWriter.js: global helper that writes the generated cl
 samples/        the sample rules from the screenshots
 examples/       hand-written client scripts that use the library directly
 widgets/        a portal gallery widget with every pop-up type
-install/        script installers for the library alone, with demo items
+install/        script installers for the library alone, with demo items, and the uninstall script
 tools/          builds the update set file and the inlined installer
-docs/           how it works, API reference, screenshots
+docs/           how it works, moving rules, uninstalling, API reference, screenshots
 ```
 
 ## Good to know
@@ -150,6 +154,7 @@ docs/           how it works, API reference, screenshots
 - The app's scope is `x_2363005_spp` (the vendor prefix of the instance it was built on). It installs under that scope anywhere.
 - Scoped apps can't create client scripts, so the app hands that one write to a small global Script Include, `SPPopupRuleWriter`. It only writes scripts named `SPPopup Rule: ...` that start with the app's generated header, and only for users who may edit Popup Rules.
 - Users with the role `x_2363005_spp.admin` can write scripts that run for everyone. Give it only to people you would trust with client scripts and business rules.
+- Rules with conditions or a server script don't work for visitors who are not signed in (public portal pages): the server check needs a signed-in user, and the pop-up is skipped without one.
 - Don't edit the generated client scripts: saving the rule overwrites them. Deactivating or deleting the rule does the same to its script.
 - In workspaces, SPPopup draws its own overlay because `g_modal` only offers OK / Cancel style dialogs. Workspaces run UI Scripts in a sandbox; SPPopup reaches the page through `globalThis`. A future ServiceNow release could restrict that.
 

@@ -9,6 +9,7 @@
  *   sysparm_values  JSON of the form values the rule needs
  *
  * Answer: JSON { match: true|false, popup: { title, message, type, data } }
+ * When a server script fails, the answer is "no match": the pop-up is skipped and a form is never held up.
  */
 var PopupRuleAjax = Class.create();
 PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
@@ -87,6 +88,12 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
                 result = evaluator.evaluateScript(rule, 'server_script', null);
             } catch (e2) {
                 gs.error('SPPopup Rules: the server script of "' + rule.getValue('name') + '" failed: ' + e2);
+                return no;
+            }
+            if (result === null) {
+                // This is how GlideScopedEvaluator reports a script that failed: it logs the error and does not throw it
+                gs.error('SPPopup Rules: the server script of "' + rule.getValue('name') +
+                    '" failed or returned null, so the pop-up was skipped. See the error before this one.');
                 return no;
             }
             if (result === false || String(result) === 'false') {

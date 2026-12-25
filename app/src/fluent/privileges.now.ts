@@ -41,6 +41,16 @@ CrossScopePrivilege({
     targetType: 'sys_db_object',
 })
 
+// To check scripts for typing mistakes (PopupRuleGenerator.isValidScript)
+CrossScopePrivilege({
+    $id: Now.ID['priv-read-script-include'],
+    status: 'allowed',
+    operation: 'read',
+    targetName: 'sys_script_include',
+    targetScope: 'global',
+    targetType: 'sys_db_object',
+})
+
 CrossScopePrivilege({
     $id: Now.ID['priv-read-dictionary'],
     status: 'allowed',

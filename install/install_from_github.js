@@ -6,7 +6,7 @@
   var INSTALL_DEMO_SCRIPTS = false; // hand-written example client scripts (they pop up on incident and on the test item)
 
   // A fixed release, not "main": you install exactly the version you reviewed
-  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/v1.1.0/';
+  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/v1.1.1/';
   var log = [];
 
   function get(path) {

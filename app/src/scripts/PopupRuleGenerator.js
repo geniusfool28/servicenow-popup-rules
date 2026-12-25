@@ -10,6 +10,14 @@ PopupRuleGenerator.prototype = {
     initialize: function () {
         this.AJAX = 'x_2363005_spp.PopupRuleAjax';
         this.PREFIX = 'SPPopup Rule: ';
+        this.ACTIONS = ['none', 'submit', 'cancel_submit', 'set_value', 'clear_value', 'revert_value', 'set_mandatory',
+            'set_not_mandatory', 'set_readonly', 'set_editable', 'show_field', 'hide_field', 'info_message', 'error_message',
+            'field_message', 'open_url', 'run_script'];
+    },
+
+    /** A text for gs.addErrorMessage / addInfoMessage, which show HTML: names in it come from rules and files. */
+    messageText: function (text) {
+        return String(text || '').replace(/[<>]/g, '');
     },
 
     /**
@@ -54,13 +62,55 @@ PopupRuleGenerator.prototype = {
         if (!ruleId || !rule.get(ruleId)) {
             return;
         }
+        function refs() {
+            return (rule.getValue('generated_client_script') || '') + '|' + (rule.getValue('generated_catalog_script') || '');
+        }
+        var before = refs();
         var error = this.sync(rule);
         if (error) {
-            gs.addErrorMessage(error);
+            gs.addErrorMessage(this.messageText(error));
             return;
         }
-        rule.setWorkflow(false); // the references only; the rule's own business rule already ran sync()
-        rule.update();
+        // Usually nothing changed on the rule itself. When its script had to be replaced, save the new
+        // reference the normal way, so that an update set gets it too.
+        if (refs() !== before) {
+            rule.update();
+        }
+    },
+
+    /**
+     * Save every rule, button and field action again. Generates all client scripts anew (after an upgrade,
+     * or when some were changed or deleted) and records the rules in the current update set.
+     * Returns { done: number, failed: [names] }.
+     */
+    rebuildAll: function () {
+        var out = { done: 0, failed: [] };
+        ['x_2363005_spp_button', 'x_2363005_spp_field_action'].forEach(function (t) {
+            var child = new GlideRecord(t);
+            child.query();
+            while (child.next()) {
+                this._raiseRevision(child);
+                if (!child.update()) {
+                    out.failed.push(child.getDisplayValue('rule') + ' (' + child.getClassDisplayValue() + ' "' + child.getDisplayValue() + '")');
+                }
+            }
+        }, this);
+        var rule = new GlideRecord('x_2363005_spp_rule');
+        rule.query();
+        while (rule.next()) {
+            this._raiseRevision(rule);
+            if (rule.update()) {
+                out.done++;
+            } else {
+                out.failed.push(rule.getValue('name'));
+            }
+        }
+        return out;
+    },
+
+    // Saving a record without a change does nothing, and scoped apps may not use setForceUpdate()
+    _raiseRevision: function (gr) {
+        gr.setValue('revision', (parseInt(gr.getValue('revision'), 10) || 0) + 1);
     },
 
     /** Keep the table / applies to of the rule's buttons and field actions in step (their field pickers use it). */
@@ -106,7 +156,165 @@ PopupRuleGenerator.prototype = {
                 return 'Select the field that triggers this onChange rule.';
             }
         }
+        // The rest only matters once people can see the pop-up. A rule that is off can always be saved.
+        return rule.getValue('active') === '1' ? this._validateActive(rule, isCatalog) : '';
+    },
+
+    _validateActive: function (rule, isCatalog) {
+        var table = rule.getValue('table');
+        if (!isCatalog) {
+            if (!gs.tableExists(table)) {
+                return 'The table "' + table + '" does not exist on this instance.';
+            }
+            if (rule.getValue('type') === 'onChange' && !this.fieldExists(table, rule.getValue('field'))) {
+                return 'The table "' + table + '" has no field "' + rule.getValue('field') + '".';
+            }
+            if (rule.getValue('ask_reply') === '1' && rule.getValue('reply_field') &&
+                !this.fieldExists(table, rule.getValue('reply_field'))) {
+                return 'Save the reply in: the table "' + table + '" has no field "' + rule.getValue('reply_field') + '".';
+            }
+        }
+        // An advanced rule can fill in the texts with a script
+        if (rule.getValue('advanced') !== '1' && !this._plain(rule.getValue('title')) && !this._plain(rule.getValue('message'))) {
+            return 'Enter a title or a message for the pop-up.';
+        }
+        var error = '';
+        this._scriptsOf(rule).forEach(function (s) {
+            error = error || this.scriptError(s.code, s.label, s.fn);
+        }, this);
+        this._buttons(rule, isCatalog).forEach(function (b) {
+            if (b.action === 'run_script') {
+                error = error || this.scriptError(b._script, 'Script of the button "' + b.label + '"', 'onClick');
+            }
+        }, this);
+        return error;
+    },
+
+    /** Check a button before it is saved. Returns an error message or ''. */
+    validateButton: function (gr) {
+        var action = gr.getValue('action') || 'none';
+        if (this.ACTIONS.indexOf(action) === -1) {
+            return 'The button "' + gr.getValue('label') + '" has an unknown action: "' + action + '".';
+        }
+        var needsField = ['set_value', 'clear_value', 'set_mandatory', 'set_not_mandatory', 'set_readonly',
+            'set_editable', 'show_field', 'hide_field', 'field_message'].indexOf(action) > -1;
+        if (needsField) {
+            return this._fieldError(gr, 'the action "' + gr.getDisplayValue('action') + '"');
+        }
+        if (action === 'open_url' && !this._trim(gr.getValue('url'))) {
+            return 'Enter the URL this button opens.';
+        }
+        return action === 'run_script' ? this.scriptError(gr.getValue('script'), 'Script', 'onClick') : '';
+    },
+
+    /** Check a field action before it is saved. Returns an error message or ''. */
+    validateFieldAction: function (gr) {
+        return this._fieldError(gr, 'this field action');
+    },
+
+    _fieldError: function (gr, what) {
+        if (gr.getValue('applies_to') === 'catalog_item') {
+            return gr.getValue('variable_name') ? '' : 'Enter the variable name for ' + what + '.';
+        }
+        var field = gr.getValue('field');
+        if (!field) {
+            return 'Select the field for ' + what + '.';
+        }
+        return this.fieldExists(gr.getValue('table'), field) ? '' :
+            'The table "' + gr.getValue('table') + '" has no field "' + field + '".';
+    },
+
+    fieldExists: function (table, field) {
+        if (!table || !gs.tableExists(table) || String(field || '').indexOf('.') > -1) {
+            return true; // reported elsewhere, or a dot-walked field that can't be checked here
+        }
+        return new GlideRecord(table).isValidField(String(field));
+    },
+
+    /** Things worth telling the person who saves the rule. They don't stop the save. */
+    warnings: function (rule) {
+        var list = [];
+        var isCatalog = rule.getValue('applies_to') === 'catalog_item';
+        var table = rule.getValue('table');
+        if (this.replyIsLost(rule)) {
+            list.push('This rule asks for a reply but does not save it yet. Choose a field in "Save the reply in", ' +
+                'or use {reply} in the value of a "Set field value" button.');
+        }
+        if (rule.getValue('active') !== '1') {
+            return list;
+        }
+        var left = (this._plain(rule.getValue('title')) + ' ' + this._plain(rule.getValue('message'))).match(/\[[a-z][a-z ]*\]/gi);
+        if (left) {
+            list.push('The pop-up still contains ' + left.join(' and ') + '. Replace it with your own text: users see it as it is.');
+        }
+        if (!isCatalog) {
+            var unknown = this.conditionFields(rule.getValue('condition') || '').filter(function (f) {
+                return f !== 'sys_tags' && !this.fieldExists(table, f);
+            }, this);
+            this._buttons(rule, false).concat(this._fieldActions(rule, false)).forEach(function (x) {
+                if (x.field && unknown.indexOf(x.field) === -1 && !this.fieldExists(table, x.field)) {
+                    unknown.push(x.field);
+                }
+            }, this);
+            if (unknown.length) {
+                list.push('The conditions, buttons or field actions use fields that the table "' + table + '" does not have: ' +
+                    unknown.join(', ') + '.');
+            }
+        }
+        return list;
+    },
+
+    // The rule's own browser and server scripts that are switched on
+    _scriptsOf: function (rule) {
+        var list = [];
+        if (rule.getValue('use_script_condition') === '1') {
+            list.push({ code: rule.getValue('condition_script'), label: 'Condition script', fn: 'condition' });
+        }
+        if (rule.getValue('advanced') === '1') {
+            list.push({ code: rule.getValue('before_show_script'), label: 'Before show script', fn: 'beforeShow' });
+            list.push({ code: rule.getValue('server_script'), label: 'Server script', fn: '' });
+        }
+        return list;
+    },
+
+    /** What is wrong with a script, or ''. fn: the function it has to contain. */
+    scriptError: function (code, label, fn) {
+        if (!this._trim(code)) {
+            return '';
+        }
+        if (!this.isValidScript(code)) {
+            return label + ': there is a typing mistake in this script, so it was not saved. ' +
+                'Check the brackets, quotes and commas, and that no function is there twice. (A broken script would stop every client script on the form.)';
+        }
+        if (fn && !new RegExp('function\\s+' + fn + '\\b|\\b' + fn + '\\s*=').test(code)) {
+            return label + ': the script has to contain "function ' + fn + '(...)".';
+        }
         return '';
+    },
+
+    /**
+     * Can JavaScript read this code? It is wrapped in a function that is never called, so it is not run.
+     * GlideScopedEvaluator only takes the script from a saved record: this uses the record of this script
+     * include, and changes it in memory only. Answers true when the check itself doesn't work.
+     */
+    isValidScript: function (code) {
+        return this._parses(code) || !this._parses('var a = 1;');
+    },
+
+    _parses: function (code) {
+        try {
+            var gr = new GlideRecord('sys_script_include');
+            if (!gr.get('api_name', 'x_2363005_spp.PopupRuleGenerator')) {
+                return true;
+            }
+            // The random label ties the end of the wrapper to its start. Without it, a script like
+            // "}); doSomething(); (function () {" would close the wrapper and run right here.
+            var label = 'spp_' + gs.generateGUID();
+            gr.setValue('script', '(function () { ' + label + ': {\n' + code + '\nbreak ' + label + '; } });\n"SPP_OK";');
+            return String(new GlideScopedEvaluator().evaluateScript(gr, 'script', null)) === 'SPP_OK';
+        } catch (e) {
+            return false;
+        }
     },
 
     /** The rule definition the browser gets. */
@@ -158,15 +366,17 @@ PopupRuleGenerator.prototype = {
         var def = this.buildDefinition(rule);
         var scripts = [];
 
-        if (rule.getValue('use_script_condition') === '1' && this._trim(rule.getValue('condition_script'))) {
+        // A script that JavaScript can't read must never get into a client script: it would stop all the
+        // others on the form. Active rules with one are refused; here it is left out of a rule that is off.
+        if (rule.getValue('use_script_condition') === '1' && this._usable(rule.getValue('condition_script'))) {
             scripts.push('rule.condition = ' + this._wrap(rule.getValue('condition_script'), 'condition') + ';');
         }
-        if (rule.getValue('advanced') === '1' && this._trim(rule.getValue('before_show_script'))) {
+        if (rule.getValue('advanced') === '1' && this._usable(rule.getValue('before_show_script'))) {
             scripts.push('rule.beforeShow = ' + this._wrap(rule.getValue('before_show_script'), 'beforeShow') + ';');
         }
         var self = this;
         def.buttons.forEach(function (b, i) {
-            if (b.action === 'run_script' && b._script) {
+            if (b.action === 'run_script' && self._usable(b._script)) {
                 scripts.push('rule.buttons[' + i + '].script = ' + self._wrap(b._script, 'onClick') + ';');
             }
             delete b._script;
@@ -296,6 +506,7 @@ PopupRuleGenerator.prototype = {
         var gr = new GlideRecord('x_2363005_spp_field_action');
         gr.addQuery('rule', rule.getUniqueValue());
         gr.orderBy('order');
+        gr.orderBy('sys_created_on');
         gr.query();
         while (gr.next()) {
             var f = isCatalog ? gr.getValue('variable_name') : gr.getValue('field');
@@ -319,6 +530,7 @@ PopupRuleGenerator.prototype = {
         var gr = new GlideRecord('x_2363005_spp_button');
         gr.addQuery('rule', rule.getUniqueValue());
         gr.orderBy('order');
+        gr.orderBy('sys_created_on');
         gr.query();
         while (gr.next()) {
             list.push({
@@ -363,7 +575,7 @@ PopupRuleGenerator.prototype = {
         var type = rule.getValue('type');
         var isGlobal = rule.getValue('global') === '1';
         return w.upsert('sys_script_client', rule.getValue('generated_client_script'), {
-            name: this.PREFIX + rule.getValue('name'),
+            name: this._scriptName(rule),
             table: rule.getValue('table'),
             type: type,
             field: type === 'onChange' ? rule.getValue('field') : '',
@@ -386,7 +598,7 @@ PopupRuleGenerator.prototype = {
         }
         var type = rule.getValue('type');
         return w.upsert('catalog_script_client', rule.getValue('generated_catalog_script'), {
-            name: this.PREFIX + rule.getValue('name'),
+            name: this._scriptName(rule),
             applies_to: 'item',
             cat_item: rule.getValue('catalog_item'),
             type: type,
@@ -439,8 +651,24 @@ PopupRuleGenerator.prototype = {
             .replace(/\u2029/g, '\\u2029');
     },
 
+    _usable: function (code) {
+        return !!this._trim(code) && this.isValidScript(code);
+    },
+
+    // Text without tags: an empty HTML field can still hold <p></p>
+    _plain: function (html) {
+        return String(html || '').replace(/<(?!img)[^>]*>/gi, ' ').replace(/&nbsp;/g, ' ').trim();
+    },
+
+    // ServiceNow writes the name of a client script into the JavaScript of the form: a line break, a quote or a
+    // backslash there could stop all scripts on that form
+    _scriptName: function (rule) {
+        var name = String(rule.getValue('name') || '').replace(/["'`\\<>\s\u0000-\u001f\u2028\u2029]+/g, ' ').trim();
+        return this.PREFIX + (name || rule.getUniqueValue()); // never the prefix alone: the writer would not know the script again
+    },
+
     _comment: function (text) {
-        return String(text || '').replace(/\*\//g, '* /').replace(/[<>]/g, '');
+        return String(text || '').replace(/\s+/g, ' ').replace(/\*\//g, '* /').replace(/[<>]/g, '');
     },
 
     _indent: function (text) {

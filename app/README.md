@@ -17,11 +17,13 @@ src/fluent/
 src/scripts/
   PopupRuleGenerator.js   rule -> client script (JavaScript that calls SPPopup.runRule)
   PopupRuleAjax.js        server side check: condition builder + server script
-  PopupRuleAdmin.js       GlideAjax for the Preview button and the template page
+  PopupRuleAdmin.js       GlideAjax for the Preview button, the template page and the Export / Import page
+  PopupRuleTransfer.js    export and import of rules
   PopupRuleTemplates.js   the ready-made rules: add your own template here
 src/client/
   preview-rule.js         the Preview button
   templates.*             the "New from Template" page
+  transfer.*              the "Export / Import" page
 ```
 
 Outside this folder, the app relies on:
@@ -48,7 +50,7 @@ The scope prefix `2363005` is the vendor prefix of the PDI the app was created o
 
 ## Notes
 
-- `{oldValue}` is the value the field had when the form loaded (that's what ServiceNow passes to onChange scripts), not the previous selection.
+- `{oldValue}` is the value just before this change. ServiceNow passes the value from when the form loaded; `SPPopup.runRule` keeps track of the previous one itself.
 - Catalog client script names are limited to 40 characters, so long rule names are cut in the generated catalog script's name.
 - Catalog item rules can't use the condition builder (variables are not table fields): use "Only when the value is", a script condition or a server script.
 - `PopupRuleAjax` reads the rule's table with the user's own access (GlideRecordSecure). On instances that enforce cross-scope access, approve the read of each table you write rules for.

@@ -34,11 +34,15 @@ function record(table, sysId, fields) {
       `<sys_scope display_value="Global">global</sys_scope><sys_update_name>${table}_${sysId}</sys_update_name></${table}></record_update>`
   };
 }
+// Browsers keep the UI Scripts for a year, until their update count in the URL changes. An import doesn't raise
+// the count itself, so give every version its own: 1.1.1 -> 1010100 (leaves room for edits in between)
+const [major, minor, patch] = pkg.version.split('.').map(Number);
+const UPDATE_COUNT = ((major * 100 + minor) * 100 + patch) * 100;
 const UI_SCRIPT = 'ff04142d0f15971036790fc530d1b2a4';
 const globals = [
-  record('sys_ui_script', UI_SCRIPT, { name: 'SPPopup', script_name: 'SPPopup', script: library, ui_type: 10, global: 'false', active: 'true',
+  record('sys_ui_script', UI_SCRIPT, { name: 'SPPopup', script_name: 'SPPopup', script: library, ui_type: 10, global: 'false', active: 'true', sys_mod_count: UPDATE_COUNT,
     description: 'SPPopup library for Service Portal / Employee Center and workspaces' }),
-  record('sys_ui_script', '845adce50f55971036790fc530d1b23b', { name: 'SPPopup_classic', script_name: 'SPPopup_classic', script: library, ui_type: 0, global: 'true', active: 'true',
+  record('sys_ui_script', '845adce50f55971036790fc530d1b23b', { name: 'SPPopup_classic', script_name: 'SPPopup_classic', script: library, ui_type: 0, global: 'true', active: 'true', sys_mod_count: UPDATE_COUNT,
     description: 'SPPopup library for the classic UI. Same code as SPPopup: only Desktop UI Scripts can be Global.' }),
   record('sys_script_include', '2e2d35210f51d71036790fc530d1b2de', { name: 'SPPopupRuleWriter', api_name: 'global.SPPopupRuleWriter',
     script: read('server/SPPopupRuleWriter.js'), access: 'public', client_callable: 'false', active: 'true',

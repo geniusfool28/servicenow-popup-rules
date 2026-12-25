@@ -1,6 +1,6 @@
 /**
  * Called from the browser (GlideAjax) by people who edit Popup Rules: the Preview button and the
- * "New from Template" page. An ACL limits it to x_2363005_spp.admin, and every function checks the role again.
+ * "New from Template" and "Export / Import" pages. An ACL limits it to x_2363005_spp.admin, and every function checks the role again.
  */
 var PopupRuleAdmin = Class.create();
 PopupRuleAdmin.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
@@ -63,6 +63,33 @@ PopupRuleAdmin.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             return '';
         }
         return new PopupRuleTemplates().create(String(this.getParameter('sysparm_template') || ''));
+    },
+
+    /** The rules for the "Export / Import" page (JSON). */
+    rules: function () {
+        return this._mayEdit() ? JSON.stringify(new PopupRuleTransfer().list()) : '';
+    },
+
+    /** The rules sysparm_ids (sys_ids separated by commas) as the text of an export file. */
+    exportRules: function () {
+        return this._mayEdit() ? new PopupRuleTransfer().exportRules(String(this.getParameter('sysparm_ids') || '').split(',')) : '';
+    },
+
+    /**
+     * Read an export file (sysparm_file). Only imports when sysparm_apply is 'true': without it the answer
+     * tells what would happen. sysparm_keep_active 'true' turns on the rules that were on in the file.
+     */
+    importRules: function () {
+        if (!this._mayEdit()) {
+            return '';
+        }
+        return JSON.stringify(new PopupRuleTransfer().importRules(String(this.getParameter('sysparm_file') || ''),
+            this.getParameter('sysparm_apply') === 'true', this.getParameter('sysparm_keep_active') === 'true'));
+    },
+
+    /** Generate the client scripts of all rules again. */
+    rebuild: function () {
+        return this._mayEdit() ? JSON.stringify(new PopupRuleGenerator().rebuildAll()) : '';
     },
 
     _mayEdit: function () {

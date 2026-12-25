@@ -10,6 +10,7 @@
 | **PopupRuleAjax** | app Script Include, client callable | checks condition-builder conditions and runs the server script |
 | **PopupRuleAdmin** | app Script Include, client callable | what the Preview button and the template page need |
 | **PopupRuleTemplates** | app Script Include | the ready-made rules behind *New from Template* |
+| **PopupRuleTransfer** | app Script Include | export and import of rules ([moving rules](moving-rules.md)) |
 | **SPPopup** | UI Script | draws the pop-up in each interface and runs `SPPopup.runRule()` |
 
 ## 1. Saving a rule
@@ -31,6 +32,9 @@ sequenceDiagram
 
 - The generated script has the rule's table, type, field, UI type and view, so the **platform** decides when it runs, just like a client script you wrote yourself.
 - Catalog item rules generate a **catalog client script** instead (variable = `IO:<variable sys_id>`).
+- The generated script is always in the **global** scope, whatever your application picker says. In another scope ServiceNow refuses to make global fields mandatory, read-only or hidden.
+- **Scripts are checked for typing mistakes** before they are saved, because the classic UI puts all client scripts of a form in one block: a single syntax error would stop every one of them. The check also reads modern JavaScript and never runs the script. (A script that tries to break out of the check is refused.) A rule that is not active can be saved with a broken script; it is then left out of the generated one.
+- An active rule also needs an existing table and field, and a title or a message.
 - Adding, changing or deleting a button or a field action regenerates the script.
 - Deactivating the rule deactivates the script; deleting the rule deletes it.
 - Rules for catalog items (or for Service Portal only) also make sure the library is loaded in the portals: `SPPopupRuleWriter.linkPortals()` adds the `SPPopup` JS include to the theme of each portal that has a catalog, and of Employee Center.
@@ -73,7 +77,7 @@ flowchart TD
 
 - **onChange while the form loads** (`isLoading`): only the field actions run, like a UI policy. No pop-up.
 - **onSubmit**: the submit is held while the pop-up is open. *Submit / save* submits again with the same action the user clicked (Save, Update, Resolve...). If the server says the conditions don't match, the form is submitted again automatically.
-- A **revert** button sets the old value back and ignores the onChange that this causes.
+- A **revert** button sets the previous value back and ignores the onChange that this causes. "Previous" is the value just before this change, also after several changes. (ServiceNow's own `oldValue` is the value the form was loaded with.) `{oldValue}` and `ctx.oldValue` work the same way.
 
 ### Typed replies
 
@@ -97,7 +101,7 @@ With **Ask for a typed reply** the pop-up gets a text box.
 
 1. It reads the record with **GlideRecordSecure**, so a user only gets answers about records they can read, and puts the form values on it.
 2. It checks the condition-builder query with `GlideFilter.checkRecord`.
-3. If the rule is *Advanced* and has a server script, it runs it with `GlideScopedEvaluator` and these variables: `current` (the record), `values` (the form values) and `popup` (set `title`, `message`, `type` or `data` to change the pop-up). Returning `false` skips the pop-up. Put text that users typed in `popup.data` and show it with a `{placeholder}`: those values are escaped, while `popup.message` is used as HTML.
+3. If the rule is *Advanced* and has a server script, it runs it with `GlideScopedEvaluator` and these variables: `current` (the record), `values` (the form values) and `popup` (set `title`, `message`, `type` or `data` to change the pop-up). Returning `false` skips the pop-up. So does a script that fails (or returns `null`): the error is in the system log, and an onSubmit rule lets the save go on. Put text that users typed in `popup.data` and show it with a `{placeholder}`: those values are escaped, while `popup.message` is used as HTML.
 
 ## 4. Drawing the pop-up
 
@@ -106,8 +110,8 @@ With **Ask for a typed reply** the pop-up gets a text box.
 ## Security notes
 
 - Only `admin` and `x_2363005_spp.admin` can read or change rules.
-- `PopupRuleAjax` is callable by signed-in users only, checks that the table matches the rule, and reads records with the user's own access.
-- `PopupRuleAdmin` (preview and templates) works only for users with the `x_2363005_spp.admin` role (or admin). Previews use field labels, never data from a record.
+- `PopupRuleAjax` is callable by signed-in users only (so rules with conditions are skipped for guests on public pages), checks that the table matches the rule, and reads records with the user's own access.
+- `PopupRuleAdmin` (preview, templates, export, import and rebuild) works only for users with the `x_2363005_spp.admin` role (or admin). Previews use field labels, never data from a record.
 - `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header. A rule can only change or delete the script that was generated for it. Its only other job is adding the `SPPopup` JS include to portal themes. It works only for users with the `x_2363005_spp.admin` role (or admin).
 - **`x_2363005_spp.admin` is a powerful role.** Its users write scripts that run in other people's browsers and on the server. Give it only to people you would trust with client scripts and business rules.
 - `PopupRuleAjax` answers only for records the user can read, and accepts form values only for the rule's own field and the fields in its conditions.

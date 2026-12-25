@@ -9,6 +9,10 @@ declare global {
                         table: 'sys_module'
                         id: 'b055bded31a74448b9bcdf7532f3e40c'
                     }
+                    'button-check': {
+                        table: 'sys_script'
+                        id: 'fbd677008a864b76af950da847dc52be'
+                    }
                     'button-copy-rule': {
                         table: 'sys_script'
                         id: 'fb1e8d71d6724b7a95d7522e576be1ab'
@@ -36,6 +40,10 @@ declare global {
                     'button-write': {
                         table: 'sys_security_acl'
                         id: 'dc87c8b6228742f5b5189832469eff34'
+                    }
+                    'field_action-check': {
+                        table: 'sys_script'
+                        id: 'b894b802fae74477b205f511ee78304b'
                     }
                     'field_action-copy-rule': {
                         table: 'sys_script'
@@ -85,6 +93,10 @@ declare global {
                         table: 'sys_app_module'
                         id: 'd197686f7d2c439c931a8ef71fc854ab'
                     }
+                    'module-transfer': {
+                        table: 'sys_app_module'
+                        id: '3f5f25cd0eee43f9a381fdc530dbaea6'
+                    }
                     package_json: {
                         table: 'sys_module'
                         id: 'c73eb905d2754479b2a9e8f9e7c5ebb8'
@@ -112,6 +124,10 @@ declare global {
                     PopupRuleTemplates: {
                         table: 'sys_script_include'
                         id: '24e6f470f5834828b6caf5d92c8d6eeb'
+                    }
+                    PopupRuleTransfer: {
+                        table: 'sys_script_include'
+                        id: 'd9ae2b1effcf455eaa196a5b197c45b0'
                     }
                     'priv-api-roles': {
                         table: 'sys_scope_privilege'
@@ -177,6 +193,10 @@ declare global {
                         table: 'sys_scope_privilege'
                         id: '4dc7259e5c324511b1ffaef82d64e792'
                     }
+                    'priv-read-script-include': {
+                        table: 'sys_scope_privilege'
+                        id: '988a5d12a66340b69ec258938f0d526c'
+                    }
                     'priv-read-variable': {
                         table: 'sys_scope_privilege'
                         id: '1322ac4f7f4d4bbda531b4719db358ed'
@@ -237,6 +257,10 @@ declare global {
                         table: 'sys_script'
                         id: 'cbee3872f35a4c3eb91c03731d05d32b'
                     }
+                    'rule-transfer': {
+                        table: 'sys_ui_action'
+                        id: '71fbfb3c98fe462ca974a6685815018c'
+                    }
                     'rule-write': {
                         table: 'sys_security_acl'
                         id: '167629f10bb6410091a34b27399b914e'
@@ -244,6 +268,10 @@ declare global {
                     'templates-page-read': {
                         table: 'sys_security_acl'
                         id: 'bcdc1b0bc20046f9b55210aa88a3a6a2'
+                    }
+                    'transfer-page-read': {
+                        table: 'sys_security_acl'
+                        id: '3795915cf0e14aa8abf5e219c34fe307'
                     }
                 }
                 composite: [
@@ -1221,6 +1249,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '291b409748094427b362f086429516f5'
+                        key: {
+                            name: 'x_2363005_spp_button'
+                            element: 'revision'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '29daab54973e427eb3ca5e0c9ac115aa'
                         key: {
@@ -1736,6 +1773,14 @@ declare global {
                         key: {
                             name: 'x_2363005_spp_rule'
                             element: 'before_show_script'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '3cf66251baef42c59a5717b98c38f24d'
+                        key: {
+                            name: 'x_2363005_spp_field_action'
+                            element: 'revision'
                         }
                     },
                     {
@@ -2327,6 +2372,15 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_documentation'
+                        id: '5e2a6f01c54f4b88a1373964efbd1fd1'
+                        key: {
+                            name: 'x_2363005_spp_field_action'
+                            element: 'revision'
+                            language: 'en'
+                        }
+                    },
+                    {
                         table: 'sys_ui_policy_action'
                         id: '5ee5d6a909254f79a0a7d7ad3d03e8dc'
                         key: {
@@ -2448,6 +2502,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_security_acl_role'
+                        id: '659dcd0ee9c84580935e8ca34c30e72d'
+                        key: {
+                            sys_security_acl: '3795915cf0e14aa8abf5e219c34fe307'
+                            sys_user_role: {
+                                id: '319de84411354ec8aa0d55f1ee5c7bcf'
+                                key: {
+                                    name: 'x_2363005_spp.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '65fc11d9b1ee4a17ac38c6acecda9d80'
                         key: {
@@ -2562,6 +2629,14 @@ declare global {
                         key: {
                             name: 'x_2363005_spp_button'
                             element: 'applies_to'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: '6ac3755165294207a1d6592f8ac0458b'
+                        key: {
+                            name: 'x_2363005_spp_button'
+                            element: 'revision'
                         }
                     },
                     {
@@ -3558,6 +3633,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_page'
+                        id: '9dfb414896fe4284b31aeb4b8989d333'
+                        key: {
+                            endpoint: 'x_2363005_spp_transfer.do'
+                        }
+                    },
+                    {
                         table: 'sys_ui_element'
                         id: '9e1ccdcaa3604869990960a32d14400d'
                         key: {
@@ -3754,6 +3836,14 @@ declare global {
                             name: 'x_2363005_spp_rule'
                             element: 'description'
                             language: 'en'
+                        }
+                    },
+                    {
+                        table: 'sys_dictionary'
+                        id: 'a7b2d72501ef4ffc9ee4efdd8b76328d'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'revision'
                         }
                     },
                     {
@@ -4511,6 +4601,19 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ui_action_role'
+                        id: 'cb3bf6daff9649169de2fbed95e82411'
+                        key: {
+                            sys_ui_action: '71fbfb3c98fe462ca974a6685815018c'
+                            sys_user_role: {
+                                id: '319de84411354ec8aa0d55f1ee5c7bcf'
+                                key: {
+                                    name: 'x_2363005_spp.admin'
+                                }
+                            }
+                        }
+                    },
+                    {
                         table: 'sys_dictionary'
                         id: 'cb6071ee740c44c7be2e0b3e8fb60c61'
                         key: {
@@ -4890,6 +4993,15 @@ declare global {
                                 }
                             }
                             field: 'global'
+                        }
+                    },
+                    {
+                        table: 'sys_documentation'
+                        id: 'e772da764e0e4605b88e5be92c8dcccc'
+                        key: {
+                            name: 'x_2363005_spp_rule'
+                            element: 'revision'
+                            language: 'en'
                         }
                     },
                     {

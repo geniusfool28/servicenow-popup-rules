@@ -40,6 +40,14 @@ ScriptInclude({
 })
 
 ScriptInclude({
+    $id: Now.ID['PopupRuleTransfer'],
+    name: 'PopupRuleTransfer',
+    script: Now.include('../scripts/PopupRuleTransfer.js'),
+    description: 'Exports Popup Rules to a file and imports them on another instance',
+    accessibleFrom: 'package_private',
+})
+
+ScriptInclude({
     $id: Now.ID['PopupRuleAdmin'],
     name: 'PopupRuleAdmin',
     script: Now.include('../scripts/PopupRuleAdmin.js'),
@@ -125,6 +133,38 @@ Acl({
     description: 'Only people who edit Popup Rules',
 })
 
+UiAction({
+    $id: Now.ID['rule-transfer'],
+    name: 'Export / Import',
+    actionName: 'spp_transfer',
+    table: 'x_2363005_spp_rule',
+    hint: 'Move rules to another instance, or generate all client scripts again',
+    order: 60,
+    active: true,
+    roles: [spp_admin],
+    list: { showBannerButton: true },
+    script: "action.setRedirectURL('x_2363005_spp_transfer.do');",
+})
+
+UiPage({
+    $id: Now.ID['transfer-page'],
+    endpoint: 'x_2363005_spp_transfer.do',
+    category: 'general',
+    description: 'Popup Rules: export, import and rebuild',
+    html: Now.include('../client/transfer.jelly.xml'),
+    clientScript: Now.include('../client/transfer.js'),
+})
+
+Acl({
+    $id: Now.ID['transfer-page-read'],
+    type: 'ui_page',
+    operation: 'read',
+    name: 'x_2363005_spp_transfer',
+    roles: [spp_admin],
+    adminOverrides: true,
+    description: 'Only people who edit Popup Rules',
+})
+
 /* ------------------------------------------------------------------ */
 /* Business rules                                                      */
 /* ------------------------------------------------------------------ */
@@ -139,15 +179,14 @@ BusinessRule({
     var gen = new PopupRuleGenerator();
     var error = gen.sync(current);
     if (error) {
-        gs.addErrorMessage(error);
+        gs.addErrorMessage(gen.messageText(error));
         current.setAbortAction(true);
         return;
     }
     gen.copyToChildren(current);
-    if (gen.replyIsLost(current)) {
-        gs.addInfoMessage('This rule asks for a reply but does not save it yet. Choose a field in "Save the reply in", ' +
-            'or use {reply} in the value of a "Set field value" button.');
-    }
+    gen.warnings(current).forEach(function (text) {
+        gs.addInfoMessage(gen.messageText(text));
+    });
 })(current, previous);`,
 })
 
@@ -168,6 +207,24 @@ const COPY_FROM_RULE = `(function executeRule(current, previous) {
     if (rule && rule.isValidRecord()) {
         current.setValue('table', rule.getValue('table'));
         current.setValue('applies_to', rule.getValue('applies_to'));
+    }
+})(current, previous);`
+
+const CHECK_BUTTON = `(function executeRule(current, previous) {
+    var gen = new PopupRuleGenerator();
+    var error = gen.validateButton(current);
+    if (error) {
+        gs.addErrorMessage(gen.messageText(error));
+        current.setAbortAction(true);
+    }
+})(current, previous);`
+
+const CHECK_FIELD_ACTION = `(function executeRule(current, previous) {
+    var gen = new PopupRuleGenerator();
+    var error = gen.validateFieldAction(current);
+    if (error) {
+        gs.addErrorMessage(gen.messageText(error));
+        current.setAbortAction(true);
     }
 })(current, previous);`
 
@@ -201,6 +258,16 @@ BusinessRule({
 })
 
 BusinessRule({
+    $id: Now.ID['button-check'],
+    name: 'Popup Rule Button: check the button',
+    table: 'x_2363005_spp_button',
+    when: 'before',
+    action: ['insert', 'update'],
+    order: 200, // after the rule's table was copied
+    script: CHECK_BUTTON,
+})
+
+BusinessRule({
     $id: Now.ID['button-resync'],
     name: 'Popup Rule Button: update the client script',
     table: 'x_2363005_spp_button',
@@ -228,6 +295,16 @@ BusinessRule({
     action: ['insert', 'update'],
     order: 100,
     script: COPY_FROM_RULE,
+})
+
+BusinessRule({
+    $id: Now.ID['field_action-check'],
+    name: 'Popup Rule Field Action: check the field',
+    table: 'x_2363005_spp_field_action',
+    when: 'before',
+    action: ['insert', 'update'],
+    order: 200, // after the rule's table was copied
+    script: CHECK_FIELD_ACTION,
 })
 
 BusinessRule({
@@ -289,6 +366,20 @@ Record({
         link_type: 'DIRECT',
         query: 'x_2363005_spp_templates.do',
         order: 250,
+        active: true,
+        roles: [spp_admin],
+    },
+})
+
+Record({
+    $id: Now.ID['module-transfer'],
+    table: 'sys_app_module',
+    data: {
+        title: 'Export / Import',
+        application: menu,
+        link_type: 'DIRECT',
+        query: 'x_2363005_spp_transfer.do',
+        order: 275,
         active: true,
         roles: [spp_admin],
     },
