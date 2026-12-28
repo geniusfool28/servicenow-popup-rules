@@ -63,8 +63,9 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
                 // condition such as "Active is true" also holds on a record not saved yet
                 current = new GlideRecordSecure(table);
                 current.newRecord();
-                // Without the right to create a record there is no form for a new one
-                if (!current.canCreate()) {
+                // Not for people who have nothing to do with this table. (Create access alone would be too strict:
+                // some tables only allow it once other fields, such as the parent, are filled in.)
+                if (!current.canCreate() && !current.canRead()) {
                     return no;
                 }
             }
@@ -118,8 +119,17 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
     },
 
     _canViewItem: function (itemId) {
+        if (!itemId) {
+            return false;
+        }
+        // People who build the item try it out before others can see it
+        var item = new GlideRecordSecure('sc_cat_item');
+        if (item.get(itemId) && item.canWrite()) {
+            return true;
+        }
         try {
-            return !!itemId && new sn_sc.CatItem(itemId).canView() === true;
+            var catItem = new sn_sc.CatItem(itemId);
+            return catItem.canView() === true || catItem.canView(true) === true; // true: items for the mobile app only
         } catch (e) {
             gs.error('SPPopup Rules: could not check who may see the catalog item ' + itemId + ': ' + e);
             return false;
@@ -157,7 +167,7 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
         }
         this._fill(real, values);
         var hidden = new PopupRuleGenerator().conditionPaths(condition).filter(function (path) {
-            return !this._canReadPath(real, path, !recordId || Object.prototype.hasOwnProperty.call(values, path.split('.')[0]));
+            return !this._canReadPath(real, path, !recordId);
         }, this);
         if (hidden.length) {
             gs.debug('SPPopup Rules: no pop-up, because the user can\'t read ' + hidden.join(', '));
@@ -167,8 +177,9 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
     },
 
     // May the user read each step of e.g. caller_id.manager.vip?
-    // known: the first field holds what the user's own form sent, or a default value of a new record
-    _canReadPath: function (gr, path, known) {
+    // isNew: the first field of a new record holds what the user typed, or a default value. (On a saved record a
+    // form value is no proof: when ServiceNow can't read it, for example a wrong date, the real value stays.)
+    _canReadPath: function (gr, path, isNew) {
         var steps = path.split('.');
         var element = gr;
         for (var i = 0; i < steps.length; i++) {
@@ -177,7 +188,7 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             if (element === undefined || element === null || typeof element.canRead !== 'function') {
                 return steps.length === 1; // no such field: checkRecord() deals with it
             }
-            if (!(i === 0 && known) && !element.canRead()) {
+            if (!(i === 0 && isNew) && !element.canRead()) {
                 return false;
             }
         }

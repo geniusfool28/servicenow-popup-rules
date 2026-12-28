@@ -2,6 +2,8 @@
 (function () {
     var NO_ACCESS = 'That did not work. You need the role x_2363005_spp.admin. Check the system log if you have it.';
     var fileText = '';
+    var notes = []; // about the rules in the file, by position
+    var skipped = []; // names of rules in the file that are not sent
     var reading = 0; // the last file that was chosen counts
 
     function byId(id) { return document.getElementById(id); }
@@ -76,6 +78,40 @@
             function (answer) { done(parse(answer) || { error: NO_ACCESS, rules: [] }); });
     }
 
+    // The browser knows best which JavaScript it can read. "new Function" only reads the script, it doesn't run it.
+    function isBroken(code) {
+        try { new Function(String(code || '')); return false; } catch (e) { return !!e && e.name === 'SyntaxError'; }
+    }
+
+    function isOn(v) { return v === true || v === '1' || v === 'true'; }
+
+    // A script no browser can read would stop the other client scripts on the form. Rules with one stay off: their form
+    // checks it again when they are turned on. It can't check the buttons, so with a broken button the rule is left out.
+    function checkScripts(data) {
+        notes = [];
+        skipped = [];
+        if (!data || !Array.isArray(data.rules)) { return; }
+        data.rules = data.rules.filter(function (r) {
+            var broken = (r && Array.isArray(r.buttons) ? r.buttons : []).some(function (b) {
+                return b && b.action === 'run_script' && isBroken(b.script);
+            });
+            if (broken) { skipped.push(String(r.name || '(no name)')); }
+            return !broken;
+        });
+        data.rules.forEach(function (r, i) {
+            if (r && ((isOn(r.use_script_condition) && isBroken(r.condition_script)) || (isOn(r.advanced) && isBroken(r.before_show_script)))) {
+                r.active = false;
+                notes[i] = 'One of its scripts has a typing mistake, so it will not be turned on.';
+            }
+        });
+    }
+
+    function listSkipped() {
+        skipped.forEach(function (name) {
+            item(byId('sppx_plan'), name + ': will be skipped.', 'The script of one of its buttons has a typing mistake. Correct it and export the rule again.');
+        });
+    }
+
     function readFile() {
         var file = byId('sppx_file').files[0];
         var status = byId('sppx_import_status');
@@ -90,13 +126,17 @@
         reader.onload = function () {
             if (mine !== reading) { return; }
             fileText = String(reader.result);
+            var data = parse(fileText);
+            checkScripts(data);
+            if (notes.length || skipped.length) { fileText = JSON.stringify(data); }
             send(false, function (plan) {
                 if (mine !== reading) { return; }
                 if (plan.error) { status.textContent = plan.error; return; }
                 var good = plan.rules.filter(function (r) { return !r.problem; }).length;
-                plan.rules.forEach(function (r) {
-                    item(byId('sppx_plan'), r.name + ': ' + (r.problem ? 'will be skipped.' : r.state === 'new' ? 'new rule' : 'replaces the rule on this instance'), r.problem);
+                plan.rules.forEach(function (r, i) {
+                    item(byId('sppx_plan'), r.name + ': ' + (r.problem ? 'will be skipped.' : r.state === 'new' ? 'new rule' : 'replaces the rule on this instance'), r.problem || notes[i]);
                 });
+                listSkipped();
                 byId('sppx_import').disabled = !good;
                 status.textContent = good ? 'Nothing has changed yet. Click Import to continue.' : 'There is nothing to import in this file.';
             });
@@ -111,11 +151,12 @@
         send(true, function (result) {
             var list = byId('sppx_plan');
             list.textContent = '';
-            result.rules.forEach(function (r) {
-                item(list, r.name + ': ' + (r.id ? 'imported.' : 'skipped.'), r.problem);
+            result.rules.forEach(function (r, i) {
+                item(list, r.name + ': ' + (r.id ? 'imported.' : 'skipped.'), r.problem || notes[i]);
             });
+            listSkipped();
             var done = result.rules.filter(function (r) { return r.id; }).length;
-            status.textContent = result.error || done + ' of ' + result.rules.length + ' imported.';
+            status.textContent = result.error || done + ' of ' + (result.rules.length + skipped.length) + ' imported.';
             byId('sppx_file').value = ''; // so that the same file can be chosen again
             loadRules();
         });
