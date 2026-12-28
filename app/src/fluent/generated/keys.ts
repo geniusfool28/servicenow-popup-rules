@@ -13,6 +13,10 @@ declare global {
                         table: 'sys_script'
                         id: 'fbd677008a864b76af950da847dc52be'
                     }
+                    'button-check-script': {
+                        table: 'sys_script_client'
+                        id: '2eb4530008214c93bc7ea49d6d23ec89'
+                    }
                     'button-copy-rule': {
                         table: 'sys_script'
                         id: 'fb1e8d71d6724b7a95d7522e576be1ab'
@@ -137,6 +141,10 @@ declare global {
                         table: 'sys_scope_privilege'
                         id: 'b5d3793c12d34785be61206baf165752'
                     }
+                    'priv-catitem-canview': {
+                        table: 'sys_scope_privilege'
+                        id: '7744cc94503a4f569b5af8faf81a0f94'
+                    }
                     'priv-element': {
                         table: 'sys_scope_privilege'
                         id: 'd5eef1c922e84acf9c81d428ee057d58'
@@ -208,6 +216,10 @@ declare global {
                     'rule-buttons-note': {
                         table: 'sys_ui_annotation'
                         id: 'afc5b7ea213f49448e09710e5e10b312'
+                    }
+                    'rule-check-scripts': {
+                        table: 'sys_script_client'
+                        id: '1f453e162c6a44c3b1ce335b8cd0311f'
                     }
                     'rule-create': {
                         table: 'sys_security_acl'

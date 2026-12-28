@@ -40,6 +40,10 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
 
         var isCatalog = rule.getValue('applies_to') === 'catalog_item';
         var current = null;
+        // Rules of a catalog item are only for people who can open that item
+        if (isCatalog && !this._canViewItem(rule.getValue('catalog_item'))) {
+            return no;
+        }
         if (!isCatalog) {
             var table = rule.getValue('table');
             if (!table || this.getParameter('sysparm_table') !== table) {
@@ -48,7 +52,8 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             // GlideRecordSecure: a user only gets answers about records they can read
             current = new GlideRecordSecure(table);
             var recordId = this.getParameter('sysparm_record');
-            if (!(recordId && recordId !== '-1' && current.get(recordId))) {
+            var saved = !!recordId && recordId !== '-1' && current.get(recordId);
+            if (!saved) {
                 // The form of an unsaved record can have a sys_id already. A record that does exist is one
                 // this user may not read: no answer about it.
                 if (recordId && recordId !== '-1' && new GlideRecord(table).get(recordId)) {
@@ -58,21 +63,15 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
                 // condition such as "Active is true" also holds on a record not saved yet
                 current = new GlideRecordSecure(table);
                 current.newRecord();
-            }
-            for (var f in values) {
-                if (!current.isValidField(f)) {
-                    continue;
-                }
-                // Forms hold dates in the user's format and time zone; setValue() would read them as UTC
-                var kind = String(current.getElement(f).getED().getInternalType());
-                if (kind === 'glide_date_time' || kind === 'glide_date' || kind === 'due_date') {
-                    current.getElement(f).setDisplayValue(values[f]); // (GlideRecord's own is not allowed in scoped apps)
-                } else {
-                    current.setValue(f, values[f]);
+                // Without the right to create a record there is no form for a new one
+                if (!current.canCreate()) {
+                    return no;
                 }
             }
+            this._fill(current, values);
+
             var condition = rule.getValue('condition');
-            if (condition && !GlideFilter.checkRecord(current, condition)) {
+            if (condition && !this._conditionHolds(table, saved ? recordId : '', values, condition)) {
                 return no;
             }
         }
@@ -116,6 +115,73 @@ PopupRuleAjax.prototype = Object.extendsObject(global.AbstractAjaxProcessor, {
             }
         }
         return JSON.stringify({ match: true, popup: out });
+    },
+
+    _canViewItem: function (itemId) {
+        try {
+            return !!itemId && new sn_sc.CatItem(itemId).canView() === true;
+        } catch (e) {
+            gs.error('SPPopup Rules: could not check who may see the catalog item ' + itemId + ': ' + e);
+            return false;
+        }
+    },
+
+    // Put the form values on a record
+    _fill: function (gr, values) {
+        for (var f in values) {
+            if (!gr.isValidField(f)) {
+                continue;
+            }
+            // Forms hold dates in the user's format and time zone; setValue() would read them as UTC
+            var kind = String(gr.getElement(f).getED().getInternalType());
+            if (kind === 'glide_date_time' || kind === 'glide_date' || kind === 'due_date') {
+                gr.getElement(f).setDisplayValue(values[f]); // (GlideRecord's own is not allowed in scoped apps)
+            } else {
+                gr.setValue(f, values[f]);
+            }
+        }
+    },
+
+    /**
+     * Is the condition true for the record with the form values on it?
+     * On a GlideRecordSecure, a field the user can't read looks empty, and "VIP is not true" would hold for
+     * every VIP. So the real values are used, but only when the user may read all of them. Otherwise the
+     * answer is always "no match", which tells nothing about the hidden value.
+     */
+    _conditionHolds: function (table, recordId, values, condition) {
+        var real = new GlideRecord(table);
+        if (!recordId) {
+            real.newRecord();
+        } else if (!real.get(recordId)) {
+            return false;
+        }
+        this._fill(real, values);
+        var hidden = new PopupRuleGenerator().conditionPaths(condition).filter(function (path) {
+            return !this._canReadPath(real, path, !recordId || Object.prototype.hasOwnProperty.call(values, path.split('.')[0]));
+        }, this);
+        if (hidden.length) {
+            gs.debug('SPPopup Rules: no pop-up, because the user can\'t read ' + hidden.join(', '));
+            return false;
+        }
+        return GlideFilter.checkRecord(real, condition);
+    },
+
+    // May the user read each step of e.g. caller_id.manager.vip?
+    // known: the first field holds what the user's own form sent, or a default value of a new record
+    _canReadPath: function (gr, path, known) {
+        var steps = path.split('.');
+        var element = gr;
+        for (var i = 0; i < steps.length; i++) {
+            element = element[steps[i]];
+            // (no "if (element)": an empty field counts as false here)
+            if (element === undefined || element === null || typeof element.canRead !== 'function') {
+                return steps.length === 1; // no such field: checkRecord() deals with it
+            }
+            if (!(i === 0 && known) && !element.canRead()) {
+                return false;
+            }
+        }
+        return true;
     },
 
     type: 'PopupRuleAjax',

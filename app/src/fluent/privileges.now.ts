@@ -176,3 +176,13 @@ CrossScopePrivilege({
     targetScope: 'global',
     targetType: 'scriptable',
 })
+
+// To check who may open the catalog item of a rule (PopupRuleAjax)
+CrossScopePrivilege({
+    $id: Now.ID['priv-catitem-canview'],
+    status: 'allowed',
+    operation: 'execute',
+    targetName: 'CatalogItemJS.canView',
+    targetScope: 'global',
+    targetType: 'scriptable',
+})

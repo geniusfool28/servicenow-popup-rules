@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n');
@@ -65,9 +66,14 @@ const appRecords = [];
 const built = appRecords.find((r) => r.table === 'sys_app').payload.match(/<version>([^<]+)</)[1];
 if (built !== pkg.version) { throw new Error(`app/dist is version ${built}, package.json is ${pkg.version}: build the app first`); }
 
-if (!read('install/install_from_github.js').includes(`/servicenow-popup-rules/v${pkg.version}/`)) {
-  throw new Error(`install/install_from_github.js does not point to v${pkg.version}`);
-}
+// The installer downloads from one exact commit: it has to hold the same files as this version
+const pinned = (read('install/install_from_github.js').match(/\/servicenow-popup-rules\/([0-9a-f]{40})\//) || [])[1];
+if (!pinned) { throw new Error('install/install_from_github.js does not point to a commit'); }
+execFileSync('git', ['ls-files', 'ui_scripts', 'server', 'widgets', 'examples'], { cwd: root, encoding: 'utf8' }).trim().split('\n').forEach((f) => {
+  let old = null;
+  try { old = execFileSync('git', ['show', `${pinned}:${f}`], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).replace(/\r\n/g, '\n'); } catch (e) { /* not in that commit */ }
+  if (old !== read(f)) { throw new Error(`install/install_from_github.js points to ${pinned}, which has another ${f}: commit the files, then point it to that commit`); }
+});
 
 /* ---- the file ---- */
 const APPS = {

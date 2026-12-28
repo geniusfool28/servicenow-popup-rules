@@ -35,6 +35,7 @@ sequenceDiagram
 - The generated script is always in the **global** scope, whatever your application picker says. In another scope ServiceNow refuses to make global fields mandatory, read-only or hidden.
 - **Scripts are checked for typing mistakes** before they are saved, because the classic UI puts all client scripts of a form in one block: a single syntax error would stop every one of them. The check also reads modern JavaScript and never runs the script. (A script that tries to break out of the check is refused.) A rule that is not active can be saved with a broken script; it is then left out of the generated one.
 - An active rule also needs an existing table and field, and a title or a message.
+- When you save, the scripts of an active rule are checked for typing mistakes: by the browser on the form, and again on the server for rules from a file or a list. A few very new JavaScript features that ServiceNow itself can't read, such as the regex flags `d` and `v`, are refused.
 - Adding, changing or deleting a button or a field action regenerates the script.
 - Deactivating the rule deactivates the script; deleting the rule deletes it.
 - Rules for catalog items (or for Service Portal only) also make sure the library is loaded in the portals: `SPPopupRuleWriter.linkPortals()` adds the `SPPopup` JS include to the theme of each portal that has a catalog, and of Employee Center.
@@ -99,8 +100,8 @@ With **Ask for a typed reply** the pop-up gets a text box.
 
 `PopupRuleAjax.evaluate` gets the rule, the table, the record sys_id and the values of the fields the condition uses (only the ones on the form; for the others the saved record is used).
 
-1. It reads the record with **GlideRecordSecure**, so a user only gets answers about records they can read, and puts the form values on it.
-2. It checks the condition-builder query with `GlideFilter.checkRecord`.
+1. It reads the record with **GlideRecordSecure**, so a user only gets answers about records they can read, and puts the form values on it. For a new record the user has to be allowed to create one, and for a catalog item to see that item. Otherwise the answer is "no match".
+2. It checks the condition-builder query with `GlideFilter.checkRecord`. If the user can't read one of the fields in the query (for example `caller_id.vip`), the answer is always "no match", also for "is not" and "is empty". Turn on *Session Debug > Debug Log* to see which field it was.
 3. If the rule is *Advanced* and has a server script, it runs it with `GlideScopedEvaluator` and these variables: `current` (the record), `values` (the form values) and `popup` (set `title`, `message`, `type` or `data` to change the pop-up). Returning `false` skips the pop-up. So does a script that fails (or returns `null`): the error is in the system log, and an onSubmit rule lets the save go on. Put text that users typed in `popup.data` and show it with a `{placeholder}`: those values are escaped, while `popup.message` is used as HTML.
 
 ## 4. Drawing the pop-up
@@ -115,6 +116,7 @@ With **Ask for a typed reply** the pop-up gets a text box.
 - `SPPopupRuleWriter` is server side only. It only writes `sys_script_client` / `catalog_script_client` records named `SPPopup Rule: ...` whose script starts with the generated header. A rule can only change or delete the script that was generated for it. Its only other job is adding the `SPPopup` JS include to portal themes. It works only for users with the `x_2363005_spp.admin` role (or admin).
 - **`x_2363005_spp.admin` is a powerful role.** Its users write scripts that run in other people's browsers and on the server. Give it only to people you would trust with client scripts and business rules.
 - `PopupRuleAjax` answers only for records the user can read, and accepts form values only for the rule's own field and the fields in its conditions.
-- **Conditions can give something away.** A user learns whether the pop-up appears, also when the condition uses a field or a related record they can't read. For `caller_id.vip = true`, anyone who can call the rule could find out who is a VIP. Don't build conditions on secrets.
+- **Conditions don't give away hidden fields.** When a user can't read a field in the condition, that user never sees the pop-up, whatever the value is.
+- **A server script can give something away.** What it puts in `popup` is sent to every user who can open the form or the catalog item. `current` follows the user's own access, but a `GlideRecord` in your script does not: use `GlideRecordSecure` for anything that not everyone may see.
 - **Pop-ups are not a security control.** They run in the browser, like every client script, and an onSubmit rule lets the save go on if its server check fails. Use a business rule, data policy or ACL for anything that must be enforced.
 - Message HTML is cleaned before it is shown: scripts, `onclick` and similar attributes, `javascript:` links, embedded pages and form fields are removed. Values from placeholders are always escaped.

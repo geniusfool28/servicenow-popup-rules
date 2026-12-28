@@ -101,6 +101,51 @@ ClientScript({
 }`,
 })
 
+// The browser knows best which JavaScript it can read. "new Function" only reads the script, it doesn't run it.
+const CHECK_SCRIPTS = `function sppMistake(field, label) {
+    try {
+        new Function(g_form.getValue(field) || '');
+        return false;
+    } catch (e) {
+        if (!e || e.name !== 'SyntaxError') { return false; }
+        g_form.addErrorMessage(label + ': there is a typing mistake in this script, so it was not saved. The browser says: ' +
+            String(e.message).replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+        return true;
+    }
+}`
+
+ClientScript({
+    $id: Now.ID['rule-check-scripts'],
+    name: 'Popup Rule: check the scripts',
+    table: 'x_2363005_spp_rule',
+    type: 'onSubmit',
+    uiType: 'all',
+    global: true,
+    active: true,
+    script: `function onSubmit() {
+    // As on the server: a rule that is off can always be saved
+    if (g_form.getValue('active') !== 'true') { return true; }
+    if (g_form.getValue('use_script_condition') === 'true' && sppMistake('condition_script', 'Condition script')) { return false; }
+    if (g_form.getValue('advanced') === 'true' && sppMistake('before_show_script', 'Before show script')) { return false; }
+    return true;
+}
+${CHECK_SCRIPTS}`,
+})
+
+ClientScript({
+    $id: Now.ID['button-check-script'],
+    name: 'Popup Rule Button: check the script',
+    table: 'x_2363005_spp_button',
+    type: 'onSubmit',
+    uiType: 'all',
+    global: true,
+    active: true,
+    script: `function onSubmit() {
+    return !(g_form.getValue('action') === 'run_script' && sppMistake('script', 'Script'));
+}
+${CHECK_SCRIPTS}`,
+})
+
 UiAction({
     $id: Now.ID['rule-from-template'],
     name: 'New from Template',

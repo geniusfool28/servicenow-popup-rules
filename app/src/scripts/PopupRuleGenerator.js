@@ -10,6 +10,8 @@ PopupRuleGenerator.prototype = {
     initialize: function () {
         this.AJAX = 'x_2363005_spp.PopupRuleAjax';
         this.PREFIX = 'SPPopup Rule: ';
+        // Comments and texts in a script
+        this.NOT_CODE = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`/g;
         this.ACTIONS = ['none', 'submit', 'cancel_submit', 'set_value', 'clear_value', 'revert_value', 'set_mandatory',
             'set_not_mandatory', 'set_readonly', 'set_editable', 'show_field', 'hide_field', 'info_message', 'error_message',
             'field_message', 'open_url', 'run_script'];
@@ -282,7 +284,7 @@ PopupRuleGenerator.prototype = {
         if (!this._trim(code)) {
             return '';
         }
-        if (!this.isValidScript(code)) {
+        if (!(fn ? this.isValidBrowserScript(code) : this.isValidScript(code))) {
             return label + ': there is a typing mistake in this script, so it was not saved. ' +
                 'Check the brackets, quotes and commas, and that no function is there twice. (A broken script would stop every client script on the form.)';
         }
@@ -299,6 +301,24 @@ PopupRuleGenerator.prototype = {
      */
     isValidScript: function (code) {
         return this._parses(code) || !this._parses('var a = 1;');
+    },
+
+    /**
+     * The same for a script that runs in the browser. Browsers and the server don't read exactly the same
+     * JavaScript. The form asks the browser itself (rule-check-scripts in logic.now.ts); this is for rules that
+     * come from a file, an update set or a list.
+     */
+    isValidBrowserScript: function (code) {
+        code = String(code || '');
+        var noComments = code.replace(this.NOT_CODE, function (m) {
+            return m.charAt(0) === '/' ? ' ' : m;
+        });
+        // The server accepts these two, browsers don't: const without a value, and __proto__ twice in an object
+        if (/\bconst\s+[A-Za-z_$][\w$]*\s*(?![\w$\s=])/.test(noComments.replace(this.NOT_CODE, '""')) ||
+            /__proto__["']?\s*:[^{}]*__proto__["']?\s*:/.test(noComments)) {
+            return false;
+        }
+        return this.isValidScript(code);
     },
 
     _parses: function (code) {
@@ -431,20 +451,27 @@ PopupRuleGenerator.prototype = {
 
     /** Field names used in an encoded query, e.g. "priority=1^caller_id.vip=true" -> ["priority", "caller_id"]. */
     conditionFields: function (query) {
+        return this.conditionPaths(query)
+            .map(function (path) {
+                return path.split('.')[0];
+            })
+            .filter(function (f, i, all) {
+                return all.indexOf(f) === i;
+            });
+    },
+
+    /** The same with the whole path: ["priority", "caller_id.vip"]. */
+    conditionPaths: function (query) {
         var out = [];
-        if (!query) {
-            return out;
-        }
-        query.split('^').forEach(function (term) {
-            term = term.replace(/^(OR|NQ)/, '');
-            var m = term.match(/^[a-z0-9_.]+/); // operators are upper case or symbols
-            if (!m) {
-                return;
-            }
-            var f = m[0].split('.')[0];
-            if (f && out.indexOf(f) === -1) {
-                out.push(f);
-            }
+        String(query || '').split('^').forEach(function (term) {
+            // Operators are upper case or symbols. Some compare with a second field.
+            var m = term.replace(/^(OR|NQ)/, '').match(
+                /^([a-z0-9_.]+)(?:(?:N?SAMEAS|[GL]T_(?:OR_EQUALS_)?FIELD|MORETHAN|LESSTHAN)([a-z0-9_.]+))?/);
+            (m ? [m[1], m[2]] : []).forEach(function (path) {
+                if (path && path.charAt(0) !== '.' && out.indexOf(path) === -1) {
+                    out.push(path);
+                }
+            });
         });
         return out;
     },
@@ -652,7 +679,7 @@ PopupRuleGenerator.prototype = {
     },
 
     _usable: function (code) {
-        return !!this._trim(code) && this.isValidScript(code);
+        return !!this._trim(code) && this.isValidBrowserScript(code);
     },
 
     // Text without tags: an empty HTML field can still hold <p></p>

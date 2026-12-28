@@ -5,8 +5,8 @@
   var INSTALL_DEMO_ITEMS = true;    // gallery widget + test page /sp?id=sp_popup_test + catalog item "SPPopup Test Item"
   var INSTALL_DEMO_SCRIPTS = false; // hand-written example client scripts (they pop up on incident and on the test item)
 
-  // A fixed release, not "main": you install exactly the version you reviewed
-  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/v1.1.1/';
+  // One exact commit, not a branch or a tag, which can be moved: you install exactly the files you reviewed
+  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/59105157f86a1eae7809d576bad03439c1455963/';
   var log = [];
 
   function get(path) {
