@@ -1,0 +1,12 @@
+{
+  "name": "popup-rules-tests",
+  "private": true,
+  "description": "Tests that run without ServiceNow: npm ci && npm test",
+  "scripts": {
+    "test": "node --test \"unit/*.test.js\""
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}

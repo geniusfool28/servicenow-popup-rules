@@ -148,6 +148,7 @@ examples/       hand-written client scripts that use the library directly
 widgets/        a portal gallery widget with every pop-up type
 install/        script installers for the library alone, with demo items, and the uninstall script
 tools/          builds the update set file and the inlined installer
+tests/          unit tests, and checks for a developer instance
 docs/           how it works, moving rules, uninstalling, API reference, screenshots
 ```
 
@@ -160,6 +161,12 @@ docs/           how it works, moving rules, uninstalling, API reference, screens
 - A rule's conditions only work for users who can read the fields in them. Other users never see that pop-up, so use fields that everyone who opens the form can read.
 - Don't edit the generated client scripts: saving the rule overwrites them. Deactivating or deleting the rule does the same to its script.
 - In workspaces, SPPopup draws its own overlay because `g_modal` only offers OK / Cancel style dialogs. Workspaces run UI Scripts in a sandbox; SPPopup reaches the page through `globalThis`. A future ServiceNow release could restrict that.
+
+## Tests
+
+[![Tests](https://github.com/geniusfool28/servicenow-popup-rules/actions/workflows/test.yml/badge.svg)](https://github.com/geniusfool28/servicenow-popup-rules/actions/workflows/test.yml)
+
+GitHub runs the unit tests and builds the app after every change. More checks run on a developer instance before a release: see [tests](tests/README.md).
 
 ## Security
 
