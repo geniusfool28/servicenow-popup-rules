@@ -62,6 +62,8 @@ The conditions use the condition builder, so they are checked on the server with
 
 ## More ideas
 
+Ready-made rules to import: see the [rule gallery](../gallery/README.md).
+
 - **onLoad notice**: a note when someone opens a record in a given state ("This change is frozen until Monday").
 - **Script condition**: show a reminder only for VIP callers (`return g_form.getReference('caller_id').vip == 'true';`).
 - **Server script**: look up the caller's open P1s and put the count in the message (`popup.message = ...`).

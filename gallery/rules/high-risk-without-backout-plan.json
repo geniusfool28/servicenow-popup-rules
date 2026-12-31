@@ -1,0 +1,33 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "High risk change without a backout plan",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks before saving a high risk change that has no backout plan.",
+      "table": "change_request",
+      "type": "onSubmit",
+      "condition": "risk=2^backout_planISEMPTY",
+      "popup_type": "error",
+      "title": "There is no backout plan",
+      "message": "<p>${number} is a <b>high risk</b> change. How do you get back if it fails?</p><p>Fill in the backout plan on the Planning tab, or save now and add it later.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Save for now",
+          "action": "submit"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Add the plan",
+          "action": "cancel_submit"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

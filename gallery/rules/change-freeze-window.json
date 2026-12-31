@@ -1,0 +1,33 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Change planned in a freeze window",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks before saving a change whose planned dates touch a freeze window. Emergency changes are left alone. Set your own dates in the conditions before you turn it on.",
+      "table": "change_request",
+      "type": "onSubmit",
+      "condition": "type!=emergency^start_date<=javascript:gs.dateGenerate('2028-01-03','23:59:59')^end_date>=javascript:gs.dateGenerate('2027-12-18','00:00:00')",
+      "popup_type": "warning",
+      "title": "This change is planned in a freeze window",
+      "message": "<p>Planned: <b>${start_date}</b> to <b>${end_date}</b>.</p><p>Only emergency changes are allowed during the freeze. Move the dates, or save it anyway if you have an exception.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Save anyway",
+          "action": "submit"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Change the dates",
+          "action": "cancel_submit"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

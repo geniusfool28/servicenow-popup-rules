@@ -1,0 +1,38 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "What do you need from the caller?",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks what the caller has to do when an incident is put on hold for them, and adds it to the comments that the caller can see.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "hold_reason",
+      "values": "1",
+      "popup_type": "question",
+      "title": "What do you need from the caller?",
+      "message": "<p>The incident waits until the caller answers. Your question is added to the comments, <b>which the caller can see</b>.</p>",
+      "ask_reply": "1",
+      "reply_label": "Question for the caller",
+      "reply_required": "1",
+      "reply_field": "comments",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Undo",
+          "action": "revert_value"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Add to comments",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

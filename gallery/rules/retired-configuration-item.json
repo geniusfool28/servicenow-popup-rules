@@ -1,0 +1,35 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Retired configuration item",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Warns when someone selects a configuration item that is retired.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "cmdb_ci",
+      "condition": "cmdb_ci.install_status=7",
+      "popup_type": "warning",
+      "title": "This item is retired",
+      "message": "<p><b>{label}</b> is marked as retired in the CMDB. Did you mean another one?</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Keep it",
+          "action": "none"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Choose another",
+          "action": "clear_value",
+          "field": "cmdb_ci"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

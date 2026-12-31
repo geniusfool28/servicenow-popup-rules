@@ -1,0 +1,291 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Caller already has open incidents",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Looks up the open incidents of the caller, to prevent duplicates. An example of a server script.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "caller_id",
+      "values": "*",
+      "popup_type": "info",
+      "title": "{label} already has open incidents",
+      "message": "<p>Open incidents: <b>{count}</b>. The newest is <b>{number}</b>: {summary}</p><p>Is this about the same problem? Then update that one instead.</p>",
+      "advanced": "1",
+      "server_script": "(function (current, values, popup) {\n    // GlideRecordSecure: only incidents that this user may read are counted\n    var gr = new GlideRecordSecure('incident');\n    gr.addQuery('caller_id', values.caller_id);\n    gr.addQuery('active', true);\n    gr.addQuery('state', 'NOT IN', '6,7,8'); // Resolved, Closed, Canceled\n    gr.addQuery('sys_id', '!=', String(current.getUniqueValue()));\n    gr.orderByDesc('sys_created_on');\n    gr.query();\n    if (!gr.next()) {\n        return false;\n    }\n    popup.data = { count: gr.getRowCount(), number: gr.getValue('number'), summary: gr.getValue('short_description') || '' };\n    return true;\n})(current, values, popup);",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "primary",
+          "label": "Got it",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Change planned in a freeze window",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks before saving a change whose planned dates touch a freeze window. Emergency changes are left alone. Set your own dates in the conditions before you turn it on.",
+      "table": "change_request",
+      "type": "onSubmit",
+      "condition": "type!=emergency^start_date<=javascript:gs.dateGenerate('2028-01-03','23:59:59')^end_date>=javascript:gs.dateGenerate('2027-12-18','00:00:00')",
+      "popup_type": "warning",
+      "title": "This change is planned in a freeze window",
+      "message": "<p>Planned: <b>${start_date}</b> to <b>${end_date}</b>.</p><p>Only emergency changes are allowed during the freeze. Move the dates, or save it anyway if you have an exception.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Save anyway",
+          "action": "submit"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Change the dates",
+          "action": "cancel_submit"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Comment is visible to the caller",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks before saving an incident with a new comment, because the caller can read it. Prevents work notes in the wrong box.",
+      "table": "incident",
+      "type": "onSubmit",
+      "use_script_condition": "1",
+      "condition_script": "function condition(g_form) {\n    return String(g_form.getValue('comments') || '').trim() !== '';\n}",
+      "popup_type": "note",
+      "title": "The caller will see this comment",
+      "message": "<p>You wrote in <b>Additional comments</b>, not in Work notes. Is it meant for the caller?</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Go back",
+          "action": "cancel_submit"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Yes, send it",
+          "action": "submit"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "High risk change without a backout plan",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks before saving a high risk change that has no backout plan.",
+      "table": "change_request",
+      "type": "onSubmit",
+      "condition": "risk=2^backout_planISEMPTY",
+      "popup_type": "error",
+      "title": "There is no backout plan",
+      "message": "<p>${number} is a <b>high risk</b> change. How do you get back if it fails?</p><p>Fill in the backout plan on the Planning tab, or save now and add it later.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Save for now",
+          "action": "submit"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Add the plan",
+          "action": "cancel_submit"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Nothing happened for 14 days",
+      "active": "1",
+      "applies_to": "table",
+      "description": "A reminder when you open an incident that is assigned to you and was not updated for 14 days.",
+      "table": "incident",
+      "type": "onLoad",
+      "frequency": "once_session",
+      "condition": "active=true^stateNOT IN6,7,8^assigned_toDYNAMIC90d1921e5f510100a9ad2572f2b477fe^sys_updated_onRELATIVELT@dayofweek@ago@14",
+      "popup_type": "reminder",
+      "title": "Nothing happened here for 14 days",
+      "message": "<p>${number} is assigned to you. Send the caller an update, or resolve it if it is done.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "primary",
+          "label": "Got it",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "What do you need from the caller?",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks what the caller has to do when an incident is put on hold for them, and adds it to the comments that the caller can see.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "hold_reason",
+      "values": "1",
+      "popup_type": "question",
+      "title": "What do you need from the caller?",
+      "message": "<p>The incident waits until the caller answers. Your question is added to the comments, <b>which the caller can see</b>.</p>",
+      "ask_reply": "1",
+      "reply_label": "Question for the caller",
+      "reply_required": "1",
+      "reply_field": "comments",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Undo",
+          "action": "revert_value"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Add to comments",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Password in the text",
+      "active": "1",
+      "order": "50",
+      "applies_to": "table",
+      "description": "Stops a save when the text of an incident looks like it contains a password, for example \"password: Summer2027\".",
+      "table": "incident",
+      "type": "onSubmit",
+      "use_script_condition": "1",
+      "condition_script": "function condition(g_form) {\n    // \"password\", then \"is\", \":\" or \"=\", then a word with a digit or symbol in it\n    var looksLikePassword = /\\b(?:password|passwd|passcode|pwd)\\s*(?:is\\s|[:=])\\s*(?=\\S*[\\d@#$%&*])\\S{4,}/i;\n    return ['short_description', 'description', 'comments', 'work_notes'].some(function (field) {\n        return looksLikePassword.test(String(g_form.getValue(field) || ''));\n    });\n}",
+      "popup_type": "error",
+      "title": "Is there a password in the text?",
+      "message": "<p>Everyone who can open this incident can read it, and it stays in the history.</p><p>Remove the password before you save.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "It is not a password",
+          "action": "submit"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Go back and remove it",
+          "action": "cancel_submit"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Reason for reassigning",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks why an incident goes to another assignment group, and adds the reason to the work notes.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "assignment_group",
+      "use_script_condition": "1",
+      "condition_script": "function condition(g_form, ctx) {\n    // Only when a saved incident moves from one group to another\n    return !g_form.isNewRecord() && !!ctx.oldValue && !!ctx.newValue && ctx.oldValue !== ctx.newValue;\n}",
+      "popup_type": "question",
+      "title": "Why does it go to {label}?",
+      "message": "<p>Tell the next group what you have tried, so they do not start from zero.</p>",
+      "ask_reply": "1",
+      "reply_label": "Reason",
+      "reply_required": "1",
+      "reply_field": "work_notes",
+      "reply_text": "Reassigned to {label}: {reply}",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Undo",
+          "action": "revert_value"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Save reason",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Retired configuration item",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Warns when someone selects a configuration item that is retired.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "cmdb_ci",
+      "condition": "cmdb_ci.install_status=7",
+      "popup_type": "warning",
+      "title": "This item is retired",
+      "message": "<p><b>{label}</b> is marked as retired in the CMDB. Did you mean another one?</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Keep it",
+          "action": "none"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Choose another",
+          "action": "clear_value",
+          "field": "cmdb_ci"
+        }
+      ],
+      "fieldActions": []
+    },
+    {
+      "name": "Catalog task not completed",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks for a reason when a catalog task is closed as incomplete or skipped, and adds it to the work notes.",
+      "table": "sc_task",
+      "type": "onChange",
+      "field": "state",
+      "values": "4,7",
+      "popup_type": "question",
+      "title": "Why was this task not done?",
+      "message": "<p>You set the task to <b>{label}</b>. The person who asked for it may want to know why.</p>",
+      "ask_reply": "1",
+      "reply_label": "Reason",
+      "reply_required": "1",
+      "reply_field": "work_notes",
+      "reply_text": "{label}: {reply}",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Undo",
+          "action": "revert_value"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Save reason",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

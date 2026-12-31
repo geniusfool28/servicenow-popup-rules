@@ -1,0 +1,39 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Catalog task not completed",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks for a reason when a catalog task is closed as incomplete or skipped, and adds it to the work notes.",
+      "table": "sc_task",
+      "type": "onChange",
+      "field": "state",
+      "values": "4,7",
+      "popup_type": "question",
+      "title": "Why was this task not done?",
+      "message": "<p>You set the task to <b>{label}</b>. The person who asked for it may want to know why.</p>",
+      "ask_reply": "1",
+      "reply_label": "Reason",
+      "reply_required": "1",
+      "reply_field": "work_notes",
+      "reply_text": "{label}: {reply}",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Undo",
+          "action": "revert_value"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Save reason",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

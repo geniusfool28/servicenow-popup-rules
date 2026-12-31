@@ -1,0 +1,30 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Caller already has open incidents",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Looks up the open incidents of the caller, to prevent duplicates. An example of a server script.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "caller_id",
+      "values": "*",
+      "popup_type": "info",
+      "title": "{label} already has open incidents",
+      "message": "<p>Open incidents: <b>{count}</b>. The newest is <b>{number}</b>: {summary}</p><p>Is this about the same problem? Then update that one instead.</p>",
+      "advanced": "1",
+      "server_script": "(function (current, values, popup) {\n    // GlideRecordSecure: only incidents that this user may read are counted\n    var gr = new GlideRecordSecure('incident');\n    gr.addQuery('caller_id', values.caller_id);\n    gr.addQuery('active', true);\n    gr.addQuery('state', 'NOT IN', '6,7,8'); // Resolved, Closed, Canceled\n    gr.addQuery('sys_id', '!=', String(current.getUniqueValue()));\n    gr.orderByDesc('sys_created_on');\n    gr.query();\n    if (!gr.next()) {\n        return false;\n    }\n    popup.data = { count: gr.getRowCount(), number: gr.getValue('number'), summary: gr.getValue('short_description') || '' };\n    return true;\n})(current, values, popup);",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "primary",
+          "label": "Got it",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

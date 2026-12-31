@@ -1,0 +1,40 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Reason for reassigning",
+      "active": "1",
+      "applies_to": "table",
+      "description": "Asks why an incident goes to another assignment group, and adds the reason to the work notes.",
+      "table": "incident",
+      "type": "onChange",
+      "field": "assignment_group",
+      "use_script_condition": "1",
+      "condition_script": "function condition(g_form, ctx) {\n    // Only when a saved incident moves from one group to another\n    return !g_form.isNewRecord() && !!ctx.oldValue && !!ctx.newValue && ctx.oldValue !== ctx.newValue;\n}",
+      "popup_type": "question",
+      "title": "Why does it go to {label}?",
+      "message": "<p>Tell the next group what you have tried, so they do not start from zero.</p>",
+      "ask_reply": "1",
+      "reply_label": "Reason",
+      "reply_required": "1",
+      "reply_field": "work_notes",
+      "reply_text": "Reassigned to {label}: {reply}",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "default",
+          "label": "Undo",
+          "action": "revert_value"
+        },
+        {
+          "order": "20",
+          "style": "primary",
+          "label": "Save reason",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}

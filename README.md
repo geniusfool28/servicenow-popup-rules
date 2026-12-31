@@ -13,6 +13,8 @@ Create a *Popup Rule* the way you create a UI policy: pick the table, the field,
 
 All three are Popup Rules: no client script was written for them. [How they are set up](samples/README.md).
 
+**More to try:** the [rule gallery](gallery/README.md) has ten ready-made rules to import, such as a check for passwords in the text and a warning for changes in a freeze window.
+
 ## Why
 
 `alert()`, `confirm()` and `g_form.addInfoMessage()` are easy to miss and can't offer choices. Writing a styled modal by hand means a different API in each interface (`spModal`, `GlideModal`, `g_modal`) and a client script for every case. Popup Rules gives admins one form for all of it, and gives developers one library (`SPPopup`) when they do want code.

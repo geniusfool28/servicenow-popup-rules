@@ -1,0 +1,28 @@
+{
+  "format": "servicenow-popup-rules",
+  "version": 1,
+  "rules": [
+    {
+      "name": "Nothing happened for 14 days",
+      "active": "1",
+      "applies_to": "table",
+      "description": "A reminder when you open an incident that is assigned to you and was not updated for 14 days.",
+      "table": "incident",
+      "type": "onLoad",
+      "frequency": "once_session",
+      "condition": "active=true^stateNOT IN6,7,8^assigned_toDYNAMIC90d1921e5f510100a9ad2572f2b477fe^sys_updated_onRELATIVELT@dayofweek@ago@14",
+      "popup_type": "reminder",
+      "title": "Nothing happened here for 14 days",
+      "message": "<p>${number} is assigned to you. Send the caller an update, or resolve it if it is done.</p>",
+      "buttons": [
+        {
+          "order": "10",
+          "style": "primary",
+          "label": "Got it",
+          "action": "none"
+        }
+      ],
+      "fieldActions": []
+    }
+  ]
+}
