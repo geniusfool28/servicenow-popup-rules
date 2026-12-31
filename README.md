@@ -4,6 +4,8 @@
 
 Create a *Popup Rule* the way you create a UI policy: pick the table, the field, the conditions, the message and the buttons. Save it, and the pop-up works in the **classic UI**, **workspaces** (Service Operations Workspace and others) and the **Service Portal / Employee Center**. It matches your instance's theme automatically.
 
+![Demo: a pop-up rule for Incident, Category = Network is set up on a form, then the pop-up opens in the classic UI and in Service Operations Workspace](docs/screenshots/popup-rules-demo.gif)
+
 | Classic UI | Workspace | Service Portal |
 |---|---|---|
 | ![Major incident warning in the classic UI](docs/screenshots/01-classic-major-incident.png) | ![Unassigned P1 check in Service Operations Workspace](docs/screenshots/02-workspace-unassigned-p1.png) | ![Home delivery reminder on a catalog item](docs/screenshots/03-portal-home-delivery.png) |
