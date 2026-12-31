@@ -6,7 +6,7 @@
   var INSTALL_DEMO_SCRIPTS = false; // hand-written example client scripts (they pop up on incident and on the test item)
 
   // One exact commit, not a branch or a tag, which can be moved: you install exactly the files you reviewed
-  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/59105157f86a1eae7809d576bad03439c1455963/';
+  var BASE = 'https://raw.githubusercontent.com/geniusfool28/servicenow-popup-rules/f3f7d63462299a42a2997c16ce03752f5f70077b/';
   var log = [];
 
   function get(path) {
