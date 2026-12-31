@@ -77,7 +77,7 @@ flowchart TD
 ```
 
 - **onChange while the form loads** (`isLoading`): only the field actions run, like a UI policy. No pop-up.
-- **onSubmit**: the submit is held while the pop-up is open. *Submit / save* submits again with the same action the user clicked (Save, Update, Resolve...). If the server says the conditions don't match, the form is submitted again automatically.
+- **onSubmit**: the submit is held while the pop-up is open. *Submit / save* submits again with the same action the user clicked (Save, Update, Resolve...). If the server says the conditions don't match, the form is submitted again automatically. With several onSubmit rules, each one is asked once per save. Going back in one of the pop-ups starts from the beginning: at the next save all rules are checked again. After an answer, saving the same form again within 15 seconds does not ask twice, unless a field from the rule's conditions has changed.
 - A **revert** button sets the previous value back and ignores the onChange that this causes. "Previous" is the value just before this change, also after several changes. (ServiceNow's own `oldValue` is the value the form was loaded with.) `{oldValue}` and `ctx.oldValue` work the same way.
 
 ### Typed replies

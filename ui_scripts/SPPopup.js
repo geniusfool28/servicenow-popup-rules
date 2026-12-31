@@ -984,8 +984,10 @@
   //   buttons [{ label, style, action, field, value, url, newTab, script(g_form, SPPopup, result, ctx) }],
   //   reply { label, required, field, text, append } = ask for a typed reply and save it in a field,
   //   condition(g_form, ctx) -> boolean, beforeShow(g_form, popup, ctx) -> false to skip
-  var RULE_STATE = { shown: {}, confirmed: {}, reverted: {}, latest: {}, pending: {}, last: {} }; // all per rule and form
+  var RULE_STATE = { shown: {}, confirmed: {}, reverted: {}, latest: {}, pending: {}, last: {},
+    resent: {} }; // all per rule and form, resent per form
   var CONFIRM_MS = 15000; // a confirmed onSubmit rule lets the next submits of that form through for this long
+  var RESEND_MS = 5000;   // a submit this soon after our own one belongs to the same save
   var REVERT_MS = 3000;   // how long to wait for the onChange that a revert causes
   var PENDING_MS = 10000; // ignore further submits for this long while the server is deciding
 
@@ -1108,13 +1110,35 @@
 
   function resubmit(ctx) {
     var g_form = ctx.g_form;
+    RULE_STATE.resent[formKey(g_form)] = Date.now();
     if (ctx.actionName && detectUI() !== 'sp') { g_form.submit(ctx.actionName); } else { g_form.submit(); }
   }
 
-  function confirmRule(rule, g_form) { RULE_STATE.confirmed[stateKey(rule, g_form)] = Date.now(); }
+  // The form values a rule looks at (a script condition can look at more, those are not known here)
+  function checkedValues(rule, g_form) {
+    return JSON.stringify((rule.sendFields || []).concat(rule.field || []).map(function (f) { return getValue(g_form, f); }));
+  }
+
+  // The rule was answered, or had nothing to say: let the save through
+  function confirmRule(rule, g_form) {
+    RULE_STATE.confirmed[stateKey(rule, g_form)] = { at: Date.now(), values: checkedValues(rule, g_form) };
+  }
+
   function isConfirmed(rule, g_form) {
-    var t = RULE_STATE.confirmed[stateKey(rule, g_form)];
-    return !!t && Date.now() - t < CONFIRM_MS;
+    var ok = RULE_STATE.confirmed[stateKey(rule, g_form)];
+    if (!ok || Date.now() - ok.at >= CONFIRM_MS) { return false; }
+    // Other values: check again. But not when this submit is our own: a script that changes a field
+    // on every submit would send the form round in circles.
+    return ok.values === checkedValues(rule, g_form) ||
+      Date.now() - (RULE_STATE.resent[formKey(g_form)] || 0) < RESEND_MS;
+  }
+
+  // The save was stopped and the user is back on the form: the next save starts from the beginning
+  function forgetConfirmed(g_form) {
+    var end = '|' + formKey(g_form);
+    Object.keys(RULE_STATE.confirmed).forEach(function (key) {
+      if (key.slice(-end.length) === end) { delete RULE_STATE.confirmed[key]; }
+    });
   }
 
   function openUrl(b) {
@@ -1231,6 +1255,7 @@
       return fillTemplate(template, extend({}, data, { reply: typed }));
     }
     function answer(b, result) {
+      if (!rule.preview && ctx.event === 'onSubmit' && b.action !== 'submit') { forgetConfirmed(g_form); }
       if (rule.preview) { rule.preview(b, result, reply && !skipsReply(b) ? replyText(replyOf(result)) : ''); return; }
       if (reply && !skipsReply(b) && replyOf(result) && !saveReply(reply, g_form, replyText(replyOf(result)))) {
         // Tell the user instead of losing the text. Saving again goes through, so a wrong setup never locks a form.
@@ -1251,6 +1276,10 @@
       data: data,
       size: popup.size,
       allowDismiss: popup.allowDismiss,
+      // Closed with X or Esc: no button was chosen
+      onClose: function (result) {
+        if (result.button === 'dismiss' && !rule.preview && ctx.event === 'onSubmit') { forgetConfirmed(g_form); }
+      },
       buttons: popup.buttons.map(function (b, i) {
         return {
           label: b.label || 'OK',
